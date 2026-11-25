@@ -1,757 +1,922 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <title>Корректное заполнение отчёта By.Aiven</title>
-    <style>
-        :root {
-            --bg-color: #0a0a0a; --panel-bg: rgba(20, 20, 20, 0.95); --text-color: #e0e0e0;
-            --accent-color: #00e5ff; --border-color: #333; --input-bg: #161616;
-            --input-text: #fff; --label-color: #a0a0a0;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Корректное заполнение отчёта By.Aiven</title>
+<style>
+:root {
+  --bg-color: #0a0a0a; --panel-bg: rgba(20, 20, 20, 0.95); --text-color: #e0e0e0;
+  --accent-color: #00e5ff; --border-color: #333; --input-bg: #161616;
+  --input-text: #fff; --label-color: #a0a0a0;
+}
 
-        body {
-            margin: 0; padding: 10px; background: var(--bg-color); color: var(--text-color);
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
-            display: flex; flex-direction: column; align-items: center;
-            min-height: 100vh; box-sizing: border-box; overflow-x: hidden; transition: background 0.3s, color 0.3s;
-        }
+body {
+  margin: 0; padding: 10px; background: var(--bg-color); color: var(--text-color);
+  font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  display: flex; flex-direction: column; align-items: center;
+  min-height: 100vh; box-sizing: border-box; overflow-x: hidden; transition: background 0.3s, color 0.3s;
+}
 
-        #bg-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
-        .bg-gif { width: 100%; height: 100%; background: url('money.gif') center/cover no-repeat; opacity: 0.35; display: none; }
-        canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: none; }
+#bg-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.bg-gif { width: 100%; height: 100%; background: url('money.gif') center/cover no-repeat; opacity: 0.35; display: none; }
+canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: none; }
 
-        body.theme-crm {
-            --bg-color: #10161d; --panel-bg: #1c2430; --text-color: #ffffff;
-            --accent-color: #3ad385; --border-color: #2a3340; --input-bg: #0b1016;
-            --input-text: #ffffff; --label-color: #7b8a9c;
-        }
-        
-        body.theme-money { --bg-color: #050505; --panel-bg: rgba(15, 15, 15, 0.98); --text-color: #ffffff; --accent-color: #00ffcc; --border-color: #00ffcc; --input-bg: #101010; --input-text: #ffffff; }
-        body.theme-sakura { --bg-color: #fff0f2; --panel-bg: rgba(255, 235, 238, 0.96); --text-color: #4a282c; --accent-color: #ff527b; --border-color: #ffb3c1; --input-bg: #ffffff; --input-text: #4a282c; }
-        body.theme-dark { --bg-color: #121212; --panel-bg: #1e1e1e; --text-color: #e0e0e0; --accent-color: #bb86fc; --border-color: #444; --input-bg: #2d2d2d; --input-text: #fff; }
-        body.theme-light { --bg-color: #f5f5f5; --panel-bg: #ffffff; --text-color: #333333; --accent-color: #1976d2; --border-color: #cccccc; --input-bg: #f0f0f0; --input-text: #333333; }
+body.theme-crm {
+  --bg-color: #10161d; --panel-bg: #1c2430; --text-color: #ffffff;
+  --accent-color: #3ad385; --border-color: #2a3340; --input-bg: #0b1016;
+  --input-text: #ffffff; --label-color: #7b8a9c;
+}
+body.theme-money { --bg-color: #050505; --panel-bg: rgba(15, 15, 15, 0.98); --text-color: #ffffff; --accent-color: #00ffcc; --border-color: #00ffcc; --input-bg: #101010; --input-text: #ffffff; }
+body.theme-sakura { --bg-color: #fff0f2; --panel-bg: rgba(255, 235, 238, 0.96); --text-color: #4a282c; --accent-color: #ff527b; --border-color: #ffb3c1; --input-bg: #ffffff; --input-text: #4a282c; }
+body.theme-dark { --bg-color: #121212; --panel-bg: #1e1e1e; --text-color: #e0e0e0; --accent-color: #bb86fc; --border-color: #444; --input-bg: #2d2d2d; --input-text: #fff; }
+body.theme-light { --bg-color: #f5f5f5; --panel-bg: #ffffff; --text-color: #333333; --accent-color: #1976d2; --border-color: #cccccc; --input-bg: #f0f0f0; --input-text: #333333; }
 
-        .main-panel {
-            width: 100%; max-width: 440px; background: var(--panel-bg);
-            padding: 20px; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,0.4);
-            border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 14px;
-            box-sizing: border-box; z-index: 2; transition: background 0.3s, border 0.3s;
-        }
+.main-panel {
+  width: 100%; max-width: 440px; background: var(--panel-bg);
+  padding: 20px; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+  border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 14px;
+  box-sizing: border-box; z-index: 2; transition: background 0.3s, border 0.3s;
+}
 
-        .title-spacing { height: 5px; }
-        
-        h3 { margin: 5px 0 2px 0; color: #ffb300; font-size: 13px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
-        body.theme-crm h3 { color: #ffffff; font-size: 13px; letter-spacing: 0.5px; margin-top: 5px; }
-        body.theme-crm label { font-size: 10px; color: var(--label-color); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: -2px; }
-        body.theme-sakura h3 { color: #c2185b; }
-        
-        .row { display: flex; flex-direction: column; gap: 6px; }
-        .row-inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-        label { font-size: 12px; color: var(--label-color, var(--text-color)); opacity: 0.9; font-weight: 600; }
-        
-        input[type="text"], input[type="password"], select, textarea {
-            background: var(--input-bg); border: 1px solid var(--border-color); color: var(--input-text);
-            padding: 10px 12px; border-radius: 8px; font-size: 14px; transition: all 0.2s; box-sizing: border-box; width: 100%;
-        }
-        input[type="text"]:focus, input[type="password"]:focus, select:focus, textarea:focus { border-color: var(--accent-color); outline: none; box-shadow: 0 0 0 1px var(--accent-color); }
-        textarea { resize: vertical; min-height: 55px; font-family: inherit; }
+.stage-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  background: var(--input-bg); border: 1px solid var(--border-color);
+  padding: 7px 12px; border-radius: 8px; font-size: 12px;
+}
+.stage-bar b { color: var(--accent-color); }
+.stage-change-btn {
+  background: transparent; border: 1px solid var(--border-color); color: var(--label-color);
+  padding: 3px 8px; border-radius: 6px; cursor: pointer; font-size: 11px; transition: 0.2s;
+}
+.stage-change-btn:hover { border-color: var(--accent-color); color: var(--accent-color); }
 
-        .theme-selector { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 5px; background: rgba(0,0,0,0.15); padding: 5px; border-radius: 8px; }
-        .theme-btn { flex: 1; min-width: 65px; padding: 6px; font-size: 10px; font-weight: bold; border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; background: var(--input-bg); color: var(--input-text); text-align: center; transition: 0.2s; }
-        .theme-btn:hover { background: var(--accent-color); color: #000; border-color: var(--accent-color); }
+.title-spacing { height: 5px; }
 
-        .dmf-btn { flex: 1; background: var(--input-bg); border: 1px solid var(--border-color); color: var(--input-text); padding: 8px; font-weight: bold; border-radius: 8px; cursor: pointer; font-size: 14px; transition: 0.2s; }
-        .dmf-btn.active.plus { background: #1b5e20; border-color: #4caf50; color: #fff; }
-        .dmf-btn.active.minus { background: #b71c1c; border-color: #f44336; color: #fff; }
-        body.theme-crm .dmf-btn.active.plus { background: rgba(58, 211, 133, 0.15); border-color: var(--accent-color); color: var(--accent-color); }
+h3 { margin: 5px 0 2px 0; color: #ffb300; font-size: 13px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+body.theme-crm h3 { color: #ffffff; font-size: 13px; letter-spacing: 0.5px; margin-top: 5px; }
+body.theme-crm label { font-size: 10px; color: var(--label-color); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: -2px; }
+body.theme-sakura h3 { color: #c2185b; }
 
-        .fast-btn { background: var(--input-bg); border: 1px solid var(--border-color); color: var(--input-text); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; transition: 0.2s; }
-        .fast-btn:hover { border-color: var(--accent-color); color: var(--accent-color); }
-        
-        .toggle-group { display: flex; gap: 6px; background: var(--input-bg); padding: 4px; border-radius: 8px; border: 1px solid var(--border-color); width: 100%; box-sizing: border-box; }
-        .toggle-btn { flex: 1; text-align: center; padding: 7px; font-size: 12px; font-weight: bold; cursor: pointer; border-radius: 6px; color: var(--label-color); transition: 0.2s; }
-        .toggle-btn.active.good { background: #2e7d32; color: #fff; }
-        .toggle-btn.active.bad { background: #c62828; color: #fff; }
-        body.theme-crm .toggle-btn.active.good { background: rgba(58, 211, 133, 0.15); color: var(--accent-color); }
+.row { display: flex; flex-direction: column; gap: 6px; }
+.row-inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+label { font-size: 12px; color: var(--label-color, var(--text-color)); opacity: 0.9; font-weight: 600; }
 
-        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-5px); } }
-        .shake { animation: shake 0.4s ease-in-out; }
-        .error-border { border-color: #ff5252 !important; background: rgba(255, 82, 82, 0.05) !important; }
+input[type="text"], input[type="password"], select, textarea {
+  background: var(--input-bg); border: 1px solid var(--border-color); color: var(--input-text);
+  padding: 10px 12px; border-radius: 8px; font-size: 14px; transition: all 0.2s; box-sizing: border-box; width: 100%;
+}
+input[type="text"]:focus, input[type="password"]:focus, select:focus, textarea:focus { border-color: var(--accent-color); outline: none; box-shadow: 0 0 0 1px var(--accent-color); }
+textarea { resize: vertical; min-height: 55px; font-family: inherit; }
 
-        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 10000; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
-        .toast { background: #ff5252; color: #fff; padding: 12px 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.4); font-size: 13px; font-weight: bold; opacity: 0; transform: translateX(50px); transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55); }
-        .toast.show { opacity: 1; transform: translateX(0); }
+.theme-selector { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 2px; background: rgba(0,0,0,0.15); padding: 5px; border-radius: 8px; }
+.theme-btn { flex: 1; min-width: 65px; padding: 6px; font-size: 10px; font-weight: bold; border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; background: var(--input-bg); color: var(--input-text); text-align: center; transition: 0.2s; }
+.theme-btn:hover { background: var(--accent-color); color: #000; border-color: var(--accent-color); }
 
-        .action-btn { width: 100%; border: none; padding: 12px; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; transition: 0.2s; color: white; margin-top: 5px;}
-        .btn-full { background: #0d47a1; } .btn-full:hover { background: #1565c0; }
-        body.theme-crm .btn-full { background: var(--accent-color); color: #000; font-size: 14px; box-shadow: 0 4px 15px rgba(58, 211, 133, 0.15); }
-        body.theme-crm .btn-full:hover { background: #32ba75; }
-        
-        .btn-clear { background: #37474f; margin-top: 2px; } .btn-clear:hover { background: #455a64; }
-        body.theme-crm .btn-clear { background: transparent; border: 1px solid var(--border-color); color: #ff5252; }
-        
-        .btn-small-copy { width: 100%; padding: 8px; font-size: 12px; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; color: white; transition: 0.15s; margin-top: 4px; }
-        .btn-small-copy.basis { background: #2e7d32; } .btn-small-copy.basis:hover { background: #388e3c; }
-        .btn-small-copy.part2 { background: #ef6c00; } .btn-small-copy.part2:hover { background: #f57c00; }
-        body.theme-crm .btn-small-copy.basis { background: #1e3a2a; color: #3ad385; border: 1px solid #2a4a35; }
-        body.theme-crm .btn-small-copy.part2 { background: #3a2510; color: #ff9800; border: 1px solid #4a3015; }
+.dmf-btn { flex: 1; background: var(--input-bg); border: 1px solid var(--border-color); color: var(--input-text); padding: 8px; font-weight: bold; border-radius: 8px; cursor: pointer; font-size: 14px; transition: 0.2s; }
+.dmf-btn.active.plus { background: #1b5e20; border-color: #4caf50; color: #fff; }
+.dmf-btn.active.minus { background: #b71c1c; border-color: #f44336; color: #fff; }
+body.theme-crm .dmf-btn.active.plus { background: rgba(58, 211, 133, 0.15); border-color: var(--accent-color); color: var(--accent-color); }
 
-        .divider { border-top: 1px dashed var(--border-color); margin: 6px 0; opacity: 0.5; }
-        
-        .nick-input-container { display: flex; align-items: center; background: var(--input-bg); border: 1px solid var(--border-color); border-radius: 8px; padding-left: 12px; transition: 0.2s; }
-        .nick-input-container:focus-within { border-color: var(--accent-color); box-shadow: 0 0 0 1px var(--accent-color); }
-        .nick-prefix { font-size: 14px; font-weight: bold; color: var(--accent-color); padding-right: 8px; user-select: none; }
-        .nick-input-container input { flex: 1; border: none !important; background: transparent !important; padding-left: 0 !important; box-shadow: none !important; }
+.fast-btn { background: var(--input-bg); border: 1px solid var(--border-color); color: var(--input-text); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; transition: 0.2s; }
+.fast-btn:hover { border-color: var(--accent-color); color: var(--accent-color); }
 
-        .doc-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
-        .doc-row span.doc-label { font-size: 13px; width: 65px; font-weight: bold; color: var(--text-color); }
-        .doc-input-wrapper { position: relative; flex: 1; display: flex; align-items: center; }
-        .doc-input-wrapper input { padding-right: 30px; }
-        .doc-status { position: absolute; right: 10px; font-size: 16px; color: var(--accent-color); font-weight: bold; opacity: 0; transition: 0.2s; pointer-events: none; }
-        .doc-status.valid { opacity: 1; transform: scale(1.1); }
+.toggle-group { display: flex; gap: 6px; background: var(--input-bg); padding: 4px; border-radius: 8px; border: 1px solid var(--border-color); width: 100%; box-sizing: border-box; }
+.toggle-btn { flex: 1; text-align: center; padding: 7px; font-size: 12px; font-weight: bold; cursor: pointer; border-radius: 6px; color: var(--label-color); transition: 0.2s; }
+.toggle-btn.active.good { background: #2e7d32; color: #fff; }
+.toggle-btn.active.bad { background: #c62828; color: #fff; }
+body.theme-crm .toggle-btn.active.good { background: rgba(58, 211, 133, 0.15); color: var(--accent-color); }
 
-        #success-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; z-index: 9999; pointer-events: none; opacity: 0; transition: opacity 0.4s ease-out; }
-        #success-overlay.show { opacity: 1; }
-        .success-checkmark { font-size: 120px; color: var(--accent-color); text-shadow: 0 0 30px rgba(58,211,133,0.4); transform: scale(0.5); transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-        #success-overlay.show .success-checkmark { transform: scale(1); }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-5px); } }
+.shake { animation: shake 0.4s ease-in-out; }
+.error-border { border-color: #ff5252 !important; background: rgba(255, 82, 82, 0.05) !important; }
 
-        .footer-credits { text-align: center; font-size: 11px; margin-top: 10px; opacity: 0.5; color: var(--text-color); }
-        .footer-credits a { color: var(--accent-color); text-decoration: none; font-weight: bold; }
+#toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 10000; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+.toast { background: #ff5252; color: #fff; padding: 12px 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.4); font-size: 13px; font-weight: bold; opacity: 0; transform: translateX(50px); transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55); }
+.toast.show { opacity: 1; transform: translateX(0); }
 
-        .operator-info-text { font-size: 11px; color: var(--accent-color); min-height: 15px; margin-bottom: -2px; font-weight: 600; letter-spacing: 0.5px;}
-        body.theme-sakura .operator-info-text { color: #c2185b; }
-        body.theme-light .operator-info-text { color: #1976d2; }
+.action-btn { width: 100%; border: none; padding: 12px; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; transition: 0.2s; color: white; margin-top: 5px; }
+.btn-full { background: #0d47a1; } .btn-full:hover { background: #1565c0; }
+body.theme-crm .btn-full { background: var(--accent-color); color: #000; font-size: 14px; box-shadow: 0 4px 15px rgba(58, 211, 133, 0.15); }
+body.theme-crm .btn-full:hover { background: #32ba75; }
 
-        /* Навигация по вкладкам */
-        .tabs-header { display: flex; gap: 8px; margin-bottom: 5px; }
-        .tab-btn { flex: 1; padding: 10px; font-size: 12px; font-weight: bold; background: var(--input-bg); border: 1px solid var(--border-color); color: var(--text-color); border-radius: 8px; cursor: pointer; transition: 0.2s; text-align: center; position: relative; }
-        .tab-btn.active { background: var(--accent-color); color: #000; border-color: var(--accent-color); }
-        
-        .tab-content { display: none; flex-direction: column; gap: 14px; }
-        .tab-content.active { display: flex; }
+.btn-clear { background: #37474f; margin-top: 2px; } .btn-clear:hover { background: #455a64; }
+body.theme-crm .btn-clear { background: transparent; border: 1px solid var(--border-color); color: #ff5252; }
 
-        /* Красный бейдж NEW */
-        .badge-new {
-            background: #ff3d00;
-            color: #fff;
-            font-size: 9px;
-            font-weight: 900;
-            padding: 2px 5px;
-            border-radius: 4px;
-            position: absolute;
-            top: -6px;
-            right: -6px;
-            box-shadow: 0 2px 5px rgba(255, 61, 0, 0.5);
-            animation: pulse-new 1.5s infinite;
-        }
-        @keyframes pulse-new {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.15); }
-            100% { transform: scale(1); }
-        }
-    </style>
+.btn-small-copy { width: 100%; padding: 8px; font-size: 12px; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; color: white; transition: 0.15s; margin-top: 4px; }
+.btn-small-copy.basis { background: #2e7d32; } .btn-small-copy.basis:hover { background: #388e3c; }
+.btn-small-copy.part2 { background: #ef6c00; } .btn-small-copy.part2:hover { background: #f57c00; }
+body.theme-crm .btn-small-copy.basis { background: #1e3a2a; color: #3ad385; border: 1px solid #2a4a35; }
+body.theme-crm .btn-small-copy.part2 { background: #3a2510; color: #ff9800; border: 1px solid #4a3015; }
+
+.divider { border-top: 1px dashed var(--border-color); margin: 6px 0; opacity: 0.5; }
+
+.nick-input-container { display: flex; align-items: center; background: var(--input-bg); border: 1px solid var(--border-color); border-radius: 8px; padding-left: 12px; transition: 0.2s; }
+.nick-input-container:focus-within { border-color: var(--accent-color); box-shadow: 0 0 0 1px var(--accent-color); }
+.nick-prefix { font-size: 14px; font-weight: bold; color: var(--accent-color); padding-right: 8px; user-select: none; }
+.nick-input-container input { flex: 1; border: none !important; background: transparent !important; padding-left: 0 !important; box-shadow: none !important; }
+
+.doc-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.doc-row span.doc-label { font-size: 13px; width: 65px; font-weight: bold; color: var(--text-color); }
+.doc-input-wrapper { position: relative; flex: 1; display: flex; align-items: center; }
+.doc-input-wrapper input { padding-right: 30px; }
+.doc-status { position: absolute; right: 10px; font-size: 16px; color: var(--accent-color); font-weight: bold; opacity: 0; transition: 0.2s; pointer-events: none; }
+.doc-status.valid { opacity: 1; transform: scale(1.1); }
+
+#success-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; z-index: 9999; pointer-events: none; opacity: 0; transition: opacity 0.4s ease-out; }
+#success-overlay.show { opacity: 1; }
+.success-checkmark { font-size: 120px; color: var(--accent-color); text-shadow: 0 0 30px rgba(58,211,133,0.4); transform: scale(0.5); transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+#success-overlay.show .success-checkmark { transform: scale(1); }
+
+.footer-credits { text-align: center; font-size: 11px; margin-top: 10px; opacity: 0.5; color: var(--text-color); }
+.footer-credits a { color: var(--accent-color); text-decoration: none; font-weight: bold; }
+
+.operator-info-text { font-size: 11px; color: var(--accent-color); min-height: 15px; margin-bottom: -2px; font-weight: 600; letter-spacing: 0.5px; }
+body.theme-sakura .operator-info-text { color: #c2185b; }
+body.theme-light .operator-info-text { color: #1976d2; }
+
+.tabs-header { display: flex; gap: 8px; margin-bottom: 5px; }
+.tab-btn { flex: 1; padding: 10px; font-size: 12px; font-weight: bold; background: var(--input-bg); border: 1px solid var(--border-color); color: var(--text-color); border-radius: 8px; cursor: pointer; transition: 0.2s; text-align: center; position: relative; }
+.tab-btn.active { background: var(--accent-color); color: #000; border-color: var(--accent-color); }
+
+.tab-content { display: none; flex-direction: column; gap: 14px; }
+.tab-content.active { display: flex; }
+
+.badge-new {
+  background: #ff3d00; color: #fff; font-size: 9px; font-weight: 900; padding: 2px 5px;
+  border-radius: 4px; position: absolute; top: -6px; right: -6px;
+  box-shadow: 0 2px 5px rgba(255, 61, 0, 0.5); animation: pulse-new 1.5s infinite;
+}
+@keyframes pulse-new { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
+
+.access-card {
+  background: var(--input-bg); border: 1px solid var(--border-color);
+  border-radius: 12px; padding: 22px 16px; text-align: center;
+  display: flex; flex-direction: column; gap: 12px; align-items: center;
+}
+.access-card-icon { font-size: 36px; }
+.access-card-text { font-size: 13px; color: var(--text-color); line-height: 1.45; }
+.access-req-btn {
+  width: 100%; background: var(--accent-color); color: #000; border: none;
+  padding: 12px; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; transition: 0.2s;
+}
+.access-req-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+</style>
 </head>
 <body class="theme-crm">
 
-    <!-- МОДАЛКА ВХОДА ПРИ КЛИКЕ НА ВКЛАДКУ ПРОБИВ АДРЕСА -->
-    <div id="auth-modal" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(10,13,18,0.85); z-index:99999; display:none; align-items:center; justify-content:center; backdrop-filter: blur(4px);">
-      <div style="background:#161920; padding:25px; border-radius:14px; border:1px solid #2a2f3a; width:300px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.6);">
-        <h3 style="color:#ffffff; margin-top:0; margin-bottom:15px; font-size: 15px;">🔒 Введите одноразовый пароль</h3>
-        <input type="password" id="auth-pass-input" placeholder="Пароль..." onkeydown="if(event.key==='Enter') submitTabLogin()" style="width:100%; box-sizing:border-box; padding:10px; background:#0f1116; border:1px solid #2e3543; color:#00e676; border-radius:8px; font-size:14px; text-align:center; font-weight:bold; outline:none; margin-bottom:12px;">
-        <div style="display: flex; gap: 8px;">
-            <button id="auth-btn" onclick="submitTabLogin()" style="flex: 1; background:#00e676; color:#000; border:none; padding:10px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:13px;">Войти</button>
-            <button onclick="closeAuthModal()" style="background:#2a2f3a; color:#a0aec0; border:none; padding:10px 12px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:13px;">Отмена</button>
-        </div>
-        <div id="auth-error" style="color:#ff5252; font-size:12px; margin-top:10px; display:none;"></div>
+<!-- МОДАЛКА ПРИ ВХОДЕ: УКАЖИТЕ ВАШ СТЕЙДЖ -->
+<div id="stage-modal" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(10,13,18,0.92); z-index:99999; display:none; align-items:center; justify-content:center; backdrop-filter: blur(5px);">
+  <div style="background:#161920; padding:25px; border-radius:14px; border:1px solid #2a2f3a; width:310px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.6);">
+    <h3 style="color:#ffffff; margin-top:0; margin-bottom:8px; font-size: 16px; text-transform:none;">Укажите ваш стейдж</h3>
+    <div style="color:#8a99ad; font-size:12px; margin-bottom:14px;">Только русские буквы (2–25 символов)</div>
+    <input type="text" id="stage-input" placeholder="Например: Александр" maxlength="25"
+      oninput="filterStageCyrillic(this)"
+      onkeydown="if(event.key==='Enter') submitStage()"
+      style="width:100%; box-sizing:border-box; padding:11px; background:#0f1116; border:1px solid #2e3543; color:#3ad385; border-radius:8px; font-size:15px; text-align:center; font-weight:bold; outline:none; margin-bottom:12px;">
+    <div style="display:flex; gap:8px;">
+      <button id="stage-submit-btn" onclick="submitStage()" style="flex:1; background:#3ad385; color:#000; border:none; padding:11px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:14px;">Войти</button>
+      <button id="stage-cancel-btn" onclick="closeStageModal()" style="display:none; background:#2a2f3a; color:#a0aec0; border:none; padding:11px 14px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:13px;">Отмена</button>
+    </div>
+    <div id="stage-error" style="color:#ff5252; font-size:12px; margin-top:10px; display:none;"></div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<div id="success-overlay"><div class="success-checkmark">✔</div></div>
+
+<div id="bg-container">
+  <div class="bg-gif" id="money-bg"></div>
+  <canvas id="canvas-sakura"></canvas>
+</div>
+
+<div class="main-panel">
+  <div class="theme-selector">
+    <button class="theme-btn" onclick="changeTheme('crm')">💼 CRM</button>
+    <button class="theme-btn" onclick="changeTheme('money')">💰 Деньги</button>
+    <button class="theme-btn" onclick="changeTheme('sakura')">🌸 Сакура</button>
+    <button class="theme-btn" onclick="changeTheme('dark')">🌙 Темная</button>
+    <button class="theme-btn" onclick="changeTheme('light')">☀️ Светлая</button>
+  </div>
+
+  <!-- ПАНЕЛЬ ТЕКУЩЕГО СТЕЙДЖА -->
+  <div class="stage-bar" id="stage-bar" style="display:none;">
+    <span>👤 Стейдж: <b id="stage-display">—</b></span>
+    <button class="stage-change-btn" onclick="openStageModal(true)">Сменить</button>
+  </div>
+
+  <!-- ПЕРЕКЛЮЧАТЕЛЬ ВКЛАДОК -->
+  <div class="tabs-header">
+    <button class="tab-btn active" onclick="switchTab('report')">📝 Заполнение отчёта</button>
+    <button class="tab-btn" onclick="switchTab('address')">📍 Пробив Адреса <span class="badge-new">NEW</span></button>
+  </div>
+
+  <!-- ВКЛАДКА 1: ОТЧЕТ -->
+  <div id="tab-report" class="tab-content active">
+    <div class="title-spacing"></div>
+
+    <div class="row">
+      <label>Твой ник:</label>
+      <div class="nick-input-container" id="wrap_username">
+        <span class="nick-prefix">Холодник</span>
+        <input type="text" id="username_custom" placeholder="Александр" oninput="saveNick(); removeError(this);">
       </div>
     </div>
 
-    <div id="toast-container"></div>
-    <div id="success-overlay"><div class="success-checkmark">✔</div></div>
+    <div class="divider"></div>
+    <h3>Часть 1: Основа</h3>
 
-    <div id="bg-container">
-        <div class="bg-gif" id="money-bg"></div>
-        <canvas id="canvas-sakura"></canvas>
+    <div class="row">
+      <label>Кассетка:</label>
+      <div class="row-inline">
+        <button class="dmf-btn" id="dmf-plus" onclick="setDmf('+'); removeError(this);">[ + ]</button>
+        <button class="dmf-btn" id="dmf-minus" onclick="setDmf('-'); removeError(this);">[ - ]</button>
+      </div>
     </div>
 
-    <div class="main-panel">
-        <div class="theme-selector">
-            <button class="theme-btn" onclick="changeTheme('crm')">💼 CRM</button>
-            <button class="theme-btn" onclick="changeTheme('money')">💰 Деньги</button>
-            <button class="theme-btn" onclick="changeTheme('sakura')">🌸 Сакура</button>
-            <button class="theme-btn" onclick="changeTheme('dark')">🌙 Темная</button>
-            <button class="theme-btn" onclick="changeTheme('light')">☀️ Светлая</button>
-        </div>
-
-        <!-- ПАНЕЛЬ АДМИНА (ВИДНА ТОЛЬКО ПО ПАРОЛЮ 332211) -->
-        <div id="admin-otp-panel" style="display:none; background:rgba(0,0,0,0.2); border:1px solid var(--accent-color); padding:12px; border-radius:10px; font-size:13px;">
-            <div style="color:var(--label-color); margin-bottom:4px;">Одноразовый пароль для сотрудника:</div>
-            <div style="display:flex; align-items:center; gap:8px;">
-                <span id="current-otp-display" style="font-size:18px; font-weight:bold; color:var(--accent-color); letter-spacing:1px;">------</span>
-                <button onclick="copyOtpCode()" style="background:var(--input-bg); color:var(--text-color); border:1px solid var(--border-color); padding:4px 8px; border-radius:6px; cursor:pointer; font-size:11px;">📋</button>
-                <button onclick="forceRegenOtp()" style="background:var(--input-bg); color:var(--text-color); border:1px solid var(--border-color); padding:4px 8px; border-radius:6px; cursor:pointer; font-size:11px;">🔄</button>
-            </div>
-        </div>
-
-        <!-- ПЕРЕКЛЮЧАТЕЛЬ ВКЛАДОК -->
-        <div class="tabs-header">
-            <button class="tab-btn active" onclick="switchTab('report')">📝 Заполнение отчёта</button>
-            <button class="tab-btn" onclick="tryOpenAddressTab()">📍 Пробив Адреса <span class="badge-new">NEW</span></button>
-        </div>
-
-        <!-- ВКЛАДКА 1: ОТЧЕТ -->
-        <div id="tab-report" class="tab-content active">
-            <div class="title-spacing"></div>
-            
-            <div class="row">
-                <label>Твой ник:</label>
-                <div class="nick-input-container" id="wrap_username">
-                    <span class="nick-prefix">Холодник</span>
-                    <input type="text" id="username_custom" placeholder="Александр" oninput="saveNick(); removeError(this);">
-                </div>
-            </div>
-
-            <div class="divider"></div>
-            <h3>Часть 1: Основа</h3>
-
-            <div class="row">
-                <label>Кассетка:</label>
-                <div class="row-inline">
-                    <button class="dmf-btn" id="dmf-plus" onclick="setDmf('+'); removeError(this);">[ + ]</button>
-                    <button class="dmf-btn" id="dmf-minus" onclick="setDmf('-'); removeError(this);">[ - ]</button>
-                </div>
-            </div>
-
-            <div class="row">
-                <label>ФИО и Дата рождения:</label>
-                <input type="text" id="fio_date" placeholder="Петров Алексей Владимирович 12.08.1996" oninput="processFIO(); removeError(this);">
-            </div>
-
-            <div class="row">
-                <label>Номер телефона и Оператор:</label>
-                <div id="operator_info_text" class="operator-info-text"></div>
-                
-                <div class="row-inline">
-                    <input type="text" id="client_phone" placeholder="+79008889911" style="flex: 1; min-width: 140px;" oninput="removeError(this); detectOperator(this);">
-                    <select id="operator_select" onchange="toggleOperatorInput();" style="width: 110px;">
-                        <option value="МТС">МТС</option>
-                        <option value="Мегафон">Мегафон</option>
-                        <option value="Билайн">Билайн</option>
-                        <option value="Теле2">Теле2</option>
-                        <option value="Йота">Йота</option>
-                        <option value="custom">Свой...</option>
-                    </select>
-                </div>
-                <input type="text" id="operator_custom" placeholder="Введи оператора вручную" style="display:none; margin-top:4px;" oninput="removeError(this);">
-            </div>
-
-            <button class="btn-small-copy basis" onclick="copyReport('basis')">📋 СКОПИРОВАТЬ ОСНОВУ</button>
-
-            <div class="divider"></div>
-            <h3>Часть 2: Доп. Инфо</h3>
-
-            <div class="row">
-                <label>Код и Организация (Если не Лента/2Берега — пиши вручную):</label>
-                <div class="row-inline">
-                    <input type="text" id="client_code" placeholder="4567" style="width: 65px;" oninput="removeError(this);">
-                    <input type="text" id="code_org" placeholder="Название" style="flex:1; min-width: 100px;" oninput="removeError(this);">
-                    <button class="fast-btn" onclick="setOrg('Лента')">Лента</button>
-                    <button class="fast-btn" onclick="setOrg('2Берега')">2Берега</button>
-                </div>
-            </div>
-
-            <div class="row">
-                <label>Документы (введите номер, зеленая галочка подтвердит формат):</label>
-                <div class="doc-row">
-                    <span class="doc-label">СНИЛС:</span>
-                    <div class="doc-input-wrapper">
-                        <input type="text" id="doc_snils" placeholder="11 цифр" oninput="checkDocs(); removeError(this);">
-                        <span id="status_snils" class="doc-status">✔</span>
-                    </div>
-                </div>
-                <div class="doc-row">
-                    <span class="doc-label">Паспорт:</span>
-                    <div class="doc-input-wrapper">
-                        <input type="text" id="doc_passport" placeholder="10 цифр" oninput="checkDocs(); removeError(this);">
-                        <span id="status_passport" class="doc-status">✔</span>
-                    </div>
-                </div>
-                <div class="doc-row">
-                    <span class="doc-label">ИНН:</span>
-                    <div class="doc-input-wrapper">
-                        <input type="text" id="doc_inn" placeholder="12 цифр" oninput="checkDocs(); removeError(this);">
-                        <span id="status_inn" class="doc-status">✔</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="row">
-                <label>На русском:</label>
-                <div class="toggle-group">
-                    <div class="toggle-btn active good" id="lang-good" onclick="setLang(true)">хорошо</div>
-                    <div class="toggle-btn" id="lang-bad" onclick="setLang(false)">плохо</div>
-                </div>
-            </div>
-
-            <div class="row">
-                <label>Почта:</label>
-                <input type="text" id="email" placeholder="example@mail.ru" oninput="removeError(this);">
-            </div>
-            <div class="row">
-                <label>Мой номер (Обязательно укажи детали после номера!):</label>
-                <input type="text" id="my_phone" placeholder="+79225556677 10:20 1:45" oninput="removeError(this);">
-            </div>
-            <div class="row">
-                <label>Описание:</label>
-                <textarea id="description" placeholder="Краткий контекст по клиенту" oninput="removeError(this);"></textarea>
-            </div>
-
-            <button class="btn-small-copy part2" onclick="copyReport('part2')">🔸 СКОПИРОВАТЬ ВТОРУЮ ЧАСТЬ</button>
-
-            <div class="divider"></div>
-            <button class="action-btn btn-full" onclick="copyReport('full')">🚀 СКОПИРОВАТЬ ПОЛНЫЙ ОТЧЁТ</button>
-            <button class="action-btn btn-clear" onclick="clearForm()">🧹 ОЧИСТИТЬ ФОРМУ</button>
-        </div>
-
-        <!-- ВКЛАДКА 2: ПРОБИВ АДРЕСА -->
-        <div id="tab-address" class="tab-content">
-            <div class="row">
-                <label>Сырой текст отчета:</label>
-                <textarea id="raw-report-input" rows="8" placeholder="Вставь сюда скопированный текст отчета (Ctrl+V)..." style="width: 100%; background: var(--input-bg); color: var(--input-text); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; font-size: 13px; outline: none; resize: vertical;"></textarea>
-            </div>
-            <div style="display: flex; gap: 10px;">
-                <button id="btn-analyze-addr" onclick="analyzeReportAddress()" style="flex: 1; background: var(--accent-color); color: #000; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px;">Определить адрес</button>
-                <button onclick="document.getElementById('raw-report-input').value=''; document.getElementById('addr-result-box').style.display='none';" style="background: var(--input-bg); color: var(--text-color); border: 1px solid var(--border-color); padding: 12px 15px; border-radius: 8px; font-weight: bold; cursor: pointer;">Очистить</button>
-            </div>
-            <div id="addr-result-box" style="margin-top: 10px; background: var(--input-bg); border-left: 4px solid var(--accent-color); padding: 15px; border-radius: 8px; display: none; white-space: pre-wrap; font-size: 13px; line-height: 1.5; border-top: 1px solid var(--border-color); border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color);"></div>
-        </div>
-
-        <div class="footer-credits">
-            Нашли баг или есть идея? ТГ: <a href="https://t.me/aivenos" target="_blank">@x007am98</a>
-        </div>
+    <div class="row">
+      <label>ФИО и Дата рождения:</label>
+      <input type="text" id="fio_date" placeholder="Петров Алексей Владимирович 12.08.1996" oninput="processFIO(); removeError(this);">
     </div>
+
+    <div class="row">
+      <label>Номер телефона и Оператор:</label>
+      <div id="operator_info_text" class="operator-info-text"></div>
+      <div class="row-inline">
+        <input type="text" id="client_phone" placeholder="+79008889911" style="flex: 1; min-width: 140px;" oninput="removeError(this); detectOperator(this);">
+        <select id="operator_select" onchange="toggleOperatorInput();" style="width: 110px;">
+          <option value="МТС">МТС</option>
+          <option value="Мегафон">Мегафон</option>
+          <option value="Билайн">Билайн</option>
+          <option value="Теле2">Теле2</option>
+          <option value="Йота">Йота</option>
+          <option value="custom">Свой...</option>
+        </select>
+      </div>
+      <input type="text" id="operator_custom" placeholder="Введи оператора вручную" style="display:none; margin-top:4px;" oninput="removeError(this);">
+    </div>
+
+    <button class="btn-small-copy basis" onclick="copyReport('basis')">📋 СКОПИРОВАТЬ ОСНОВУ</button>
+
+    <div class="divider"></div>
+    <h3>Часть 2: Доп. Инфо</h3>
+
+    <div class="row">
+      <label>Код и Организация (Если не Лента/2Берега — пиши вручную):</label>
+      <div class="row-inline">
+        <input type="text" id="client_code" placeholder="4567" style="width: 65px;" oninput="removeError(this);">
+        <input type="text" id="code_org" placeholder="Название" style="flex:1; min-width: 100px;" oninput="removeError(this);">
+        <button class="fast-btn" onclick="setOrg('Лента')">Лента</button>
+        <button class="fast-btn" onclick="setOrg('2Берега')">2Берега</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <label>Документы (введите номер, зеленая галочка подтвердит формат):</label>
+      <div class="doc-row">
+        <span class="doc-label">СНИЛС:</span>
+        <div class="doc-input-wrapper">
+          <input type="text" id="doc_snils" placeholder="11 цифр" oninput="checkDocs(); removeError(this);">
+          <span id="status_snils" class="doc-status">✔</span>
+        </div>
+      </div>
+      <div class="doc-row">
+        <span class="doc-label">Паспорт:</span>
+        <div class="doc-input-wrapper">
+          <input type="text" id="doc_passport" placeholder="10 цифр" oninput="checkDocs(); removeError(this);">
+          <span id="status_passport" class="doc-status">✔</span>
+        </div>
+      </div>
+      <div class="doc-row">
+        <span class="doc-label">ИНН:</span>
+        <div class="doc-input-wrapper">
+          <input type="text" id="doc_inn" placeholder="12 цифр" oninput="checkDocs(); removeError(this);">
+          <span id="status_inn" class="doc-status">✔</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <label>На русском:</label>
+      <div class="toggle-group">
+        <div class="toggle-btn active good" id="lang-good" onclick="setLang(true)">хорошо</div>
+        <div class="toggle-btn" id="lang-bad" onclick="setLang(false)">плохо</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <label>Почта:</label>
+      <input type="text" id="email" placeholder="example@mail.ru" oninput="removeError(this);">
+    </div>
+    <div class="row">
+      <label>Мой номер (Обязательно укажи детали после номера!):</label>
+      <input type="text" id="my_phone" placeholder="+79225556677 10:20 1:45" oninput="removeError(this);">
+    </div>
+    <div class="row">
+      <label>Описание:</label>
+      <textarea id="description" placeholder="Краткий контекст по клиенту" oninput="removeError(this);"></textarea>
+    </div>
+
+    <button class="btn-small-copy part2" onclick="copyReport('part2')">🔸 СКОПИРОВАТЬ ВТОРУЮ ЧАСТЬ</button>
+
+    <div class="divider"></div>
+    <button class="action-btn btn-full" onclick="copyReport('full')">🚀 СКОПИРОВАТЬ ПОЛНЫЙ ОТЧЁТ</button>
+    <button class="action-btn btn-clear" onclick="clearForm()">🧹 ОЧИСТИТЬ ФОРМУ</button>
+  </div>
+
+  <!-- ВКЛАДКА 2: ПРОБИВ АДРЕСА -->
+  <div id="tab-address" class="tab-content">
+    <!-- Экран запроса доступа -->
+    <div id="addr-lock-block" class="access-card">
+      <div class="access-card-icon" id="addr-lock-icon">🔒</div>
+      <div class="access-card-text" id="addr-lock-text">Для доступа к пробиву адреса отправьте заявку администратору.</div>
+      <button id="btn-request-access" class="access-req-btn" onclick="requestAddressAccess()">Запросить доступ</button>
+    </div>
+
+    <!-- Рабочая зона пробива (открывается после одобрения в Telegram) -->
+    <div id="addr-tool-block" style="display:none; flex-direction:column; gap:14px;">
+      <div class="row">
+        <label>Сырой текст отчета:</label>
+        <textarea id="raw-report-input" rows="8" placeholder="Вставь сюда скопированный текст отчета (Ctrl+V)..." style="width: 100%; background: var(--input-bg); color: var(--input-text); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; font-size: 13px; outline: none; resize: vertical;"></textarea>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button id="btn-analyze-addr" onclick="analyzeReportAddress()" style="flex: 1; background: var(--accent-color); color: #000; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px;">Определить адрес</button>
+        <button onclick="document.getElementById('raw-report-input').value=''; document.getElementById('addr-result-box').style.display='none';" style="background: var(--input-bg); color: var(--text-color); border: 1px solid var(--border-color); padding: 12px 15px; border-radius: 8px; font-weight: bold; cursor: pointer;">Очистить</button>
+      </div>
+      <div id="addr-result-box" style="margin-top: 4px; background: var(--input-bg); border-left: 4px solid var(--accent-color); padding: 15px; border-radius: 8px; display: none; white-space: pre-wrap; font-size: 13px; line-height: 1.5; border-top: 1px solid var(--border-color); border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color);"></div>
+    </div>
+  </div>
+
+  <div class="footer-credits">
+    Нашли баг или есть идея? ТГ: <a href="https://t.me/aivenos" target="_blank">@x007am98</a>
+  </div>
+</div>
 
 <script>
-    // ВСТАВЬ СЮДА ССЫЛКУ НА СВОЙ GOOGLE APPS SCRIPT:
-    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxLtBza1VmgQIJZmqACz4ZQRya5cTKfawfkxIjDhlMu4yGUHv0km4eDZIjHcqzFJI56mQ/exec";
+const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwk0QWQ521aIEdXfNE50LNFjIkBCLkLdfjJuBUUetQmeSKJsIUd1A6tvstwuU4rShqifg/exec";
 
-    let dmfSelection = '';
-    let isRussianGood = true;
-    let activeAnimation = null;
-    let operatorTimeout = null;
-    let savedAdminPass = "";
-    let isAddressTabUnlocked = false;
+let dmfSelection = '';
+let isRussianGood = true;
+let activeAnimation = null;
+let operatorTimeout = null;
 
-    window.onload = function() {
-        if(localStorage.getItem('saved_only_name')) document.getElementById('username_custom').value = localStorage.getItem('saved_only_name');
-        changeTheme(localStorage.getItem('saved_theme') || 'crm');
-        checkDocs();
+let userId = "";
+let userStage = "";
+let accessStatus = "none"; // none | pending | approved | rejected
+let heartbeatTimer = null;
+let pendingPollTimer = null;
+
+window.onload = function() {
+  if (localStorage.getItem('saved_only_name')) {
+    document.getElementById('username_custom').value = localStorage.getItem('saved_only_name');
+  }
+  changeTheme(localStorage.getItem('saved_theme') || 'crm');
+  checkDocs();
+  initSession();
+};
+
+// --- СЕССИЯ, СТЕЙДЖ И ОНЛАЙН ---
+function getOrCreateUserId() {
+  let id = localStorage.getItem('app_user_id');
+  if (!id) {
+    id = 'u_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 8);
+    localStorage.setItem('app_user_id', id);
+  }
+  return id;
+}
+
+function initSession() {
+  userId = getOrCreateUserId();
+  userStage = (localStorage.getItem('app_user_stage') || "").trim();
+
+  if (!isValidStageText(userStage)) {
+    openStageModal(false);
+  } else {
+    showStageBar(userStage);
+    syncUserWithServer(true);
+    startHeartbeat();
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && userStage) sendHeartbeat();
+  });
+}
+
+function isValidStageText(val) {
+  return /^[А-Яа-яЁё\s\-]{2,25}$/.test(String(val || "").trim());
+}
+
+function filterStageCyrillic(el) {
+  el.value = el.value.replace(/[^А-Яа-яЁё\s\-]/g, '');
+  document.getElementById('stage-error').style.display = 'none';
+}
+
+function openStageModal(canCancel) {
+  const modal = document.getElementById('stage-modal');
+  const inp = document.getElementById('stage-input');
+  const cancelBtn = document.getElementById('stage-cancel-btn');
+  document.getElementById('stage-error').style.display = 'none';
+  inp.value = userStage || "";
+  cancelBtn.style.display = canCancel ? 'block' : 'none';
+  modal.style.display = 'flex';
+  setTimeout(() => inp.focus(), 50);
+}
+
+function closeStageModal() {
+  document.getElementById('stage-modal').style.display = 'none';
+}
+
+async function submitStage() {
+  const inp = document.getElementById('stage-input');
+  const btn = document.getElementById('stage-submit-btn');
+  const err = document.getElementById('stage-error');
+  const val = inp.value.trim();
+
+  if (!isValidStageText(val)) {
+    err.innerText = "Введите стейдж русскими буквами (от 2 до 25 символов)";
+    err.style.display = 'block';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerText = "Вход...";
+  err.style.display = 'none';
+
+  try {
+    const res = await fetch(GOOGLE_SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({ action: "init_user", userId: userId, stage: val })
+    });
+    const data = await res.json();
+
+    if (data.status === "ok") {
+      userStage = data.stage || val;
+      accessStatus = data.access || "none";
+      localStorage.setItem('app_user_stage', userStage);
+
+      if (!document.getElementById('username_custom').value.trim()) {
+        document.getElementById('username_custom').value = userStage;
+        saveNick();
+      }
+
+      showStageBar(userStage);
+      closeStageModal();
+      renderAddressAccessUI();
+      startHeartbeat();
+    } else {
+      err.innerText = data.message || "Ошибка регистрации стейджа";
+      err.style.display = 'block';
     }
+  } catch (e) {
+    err.innerText = "Ошибка соединения с сервером";
+    err.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.innerText = "Войти";
+  }
+}
 
-    // --- ЛОГИКА ЗАПРОСА ПАРОЛЯ ДЛЯ ВКЛАДКИ АДРЕСОВ ---
-    function tryOpenAddressTab() {
-        if (isAddressTabUnlocked) {
-            forceOpenAddressTab();
+function showStageBar(stage) {
+  document.getElementById('stage-display').innerText = stage;
+  document.getElementById('stage-bar').style.display = 'flex';
+}
+
+async function syncUserWithServer(isInit) {
+  if (!userId || !userStage) return;
+  try {
+    const res = await fetch(GOOGLE_SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: isInit ? "init_user" : "heartbeat",
+        userId: userId,
+        stage: userStage
+      })
+    });
+    const data = await res.json();
+    if (data.status === "ok" && data.access) {
+      const prev = accessStatus;
+      accessStatus = data.access;
+      if (prev !== accessStatus) renderAddressAccessUI();
+    }
+  } catch (e) {}
+}
+
+function sendHeartbeat() {
+  if (document.hidden || !userId || !userStage) return;
+  syncUserWithServer(false);
+}
+
+function startHeartbeat() {
+  if (heartbeatTimer) clearInterval(heartbeatTimer);
+  heartbeatTimer = setInterval(sendHeartbeat, 35000);
+}
+
+// --- ВКЛАДКИ И ЗАПРОС ДОСТУПА К ПРОБИВУ ---
+function switchTab(tabName) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+  if (tabName === 'report') {
+    document.querySelectorAll('.tab-btn')[0].classList.add('active');
+    document.getElementById('tab-report').classList.add('active');
+    stopPendingPoll();
+  } else {
+    document.querySelectorAll('.tab-btn')[1].classList.add('active');
+    document.getElementById('tab-address').classList.add('active');
+    renderAddressAccessUI();
+    syncUserWithServer(false);
+  }
+}
+
+function renderAddressAccessUI() {
+  const lockBlock = document.getElementById('addr-lock-block');
+  const toolBlock = document.getElementById('addr-tool-block');
+  const icon = document.getElementById('addr-lock-icon');
+  const text = document.getElementById('addr-lock-text');
+  const btn = document.getElementById('btn-request-access');
+
+  if (accessStatus === "approved") {
+    lockBlock.style.display = 'none';
+    toolBlock.style.display = 'flex';
+    stopPendingPoll();
+    return;
+  }
+
+  toolBlock.style.display = 'none';
+  lockBlock.style.display = 'flex';
+
+  if (accessStatus === "pending") {
+    icon.innerText = "⏳";
+    text.innerText = "Заявка отправлена администратору. Как только доступ одобрят — раздел откроется автоматически.";
+    btn.innerText = "Ожидание одобрения...";
+    btn.disabled = true;
+    startPendingPoll();
+  } else if (accessStatus === "rejected") {
+    icon.innerText = "❌";
+    text.innerText = "Доступ к пробиву адреса отклонён или отозван администратором.";
+    btn.innerText = "Запросить доступ повторно";
+    btn.disabled = false;
+    stopPendingPoll();
+  } else {
+    icon.innerText = "🔒";
+    text.innerText = "Для доступа к пробиву адреса отправьте заявку администратору.";
+    btn.innerText = "Запросить доступ";
+    btn.disabled = false;
+    stopPendingPoll();
+  }
+}
+
+function startPendingPoll() {
+  if (pendingPollTimer) return;
+  pendingPollTimer = setInterval(() => {
+    if (!document.hidden && accessStatus === "pending") {
+      syncUserWithServer(false);
+    }
+  }, 5000);
+}
+
+function stopPendingPoll() {
+  if (pendingPollTimer) {
+    clearInterval(pendingPollTimer);
+    pendingPollTimer = null;
+  }
+}
+
+async function requestAddressAccess() {
+  if (!userStage) { openStageModal(false); return; }
+  const btn = document.getElementById('btn-request-access');
+  btn.disabled = true;
+  btn.innerText = "Отправка заявки...";
+
+  try {
+    const res = await fetch(GOOGLE_SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({ action: "request_access", userId: userId, stage: userStage })
+    });
+    const data = await res.json();
+    if (data.status === "ok") {
+      accessStatus = data.access || "pending";
+      renderAddressAccessUI();
+      if (accessStatus === "pending") showToast("✅ Заявка отправлена администратору");
+    } else {
+      showToast("❌ " + (data.message || "Ошибка отправки заявки"));
+      btn.disabled = false;
+      btn.innerText = "Запросить доступ";
+    }
+  } catch (e) {
+    showToast("❌ Ошибка связи с сервером");
+    btn.disabled = false;
+    btn.innerText = "Запросить доступ";
+  }
+}
+
+// --- АНАЛИЗ АДРЕСА ЧЕРЕЗ СЕРВЕР ---
+async function analyzeReportAddress() {
+  const text = document.getElementById('raw-report-input').value.trim();
+  const resBox = document.getElementById('addr-result-box');
+  const btn = document.getElementById('btn-analyze-addr');
+
+  if (!text) return;
+
+  btn.disabled = true;
+  btn.innerText = "⏳ Анализируем...";
+  resBox.style.display = "block";
+  resBox.innerText = "Отсеиваем мусор, сверяем даты доставок и проверяем адреса...";
+
+  try {
+    const response = await fetch(GOOGLE_SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "analyze_address",
+        userId: userId,
+        stage: userStage,
+        report: text
+      })
+    });
+
+    const data = await response.json();
+    if (data.status === "denied") {
+      accessStatus = "rejected";
+      renderAddressAccessUI();
+      showToast("❌ " + (data.result || "Доступ закрыт"));
+      return;
+    }
+    resBox.innerText = data.result || "Ошибка: пустой ответ от сервера.";
+  } catch (err) {
+    resBox.innerText = "Ошибка соединения: " + err.message;
+  } finally {
+    btn.disabled = false;
+    btn.innerText = "Определить адрес";
+  }
+}
+
+// --- ПРОВЕРКА ОПЕРАТОРА ТЕЛЕФОНА ---
+async function detectOperator(inputEl) {
+  let phone = inputEl.value.replace(/\D/g, '');
+  const infoText = document.getElementById('operator_info_text');
+
+  if (phone.length < 11) {
+    infoText.innerHTML = '';
+    return;
+  }
+
+  clearTimeout(operatorTimeout);
+
+  operatorTimeout = setTimeout(async () => {
+    const customOpInput = document.getElementById('operator_custom');
+    const selectOp = document.getElementById('operator_select');
+
+    try {
+      infoText.innerHTML = '⏳ Определяем оператора и регион...';
+
+      const response = await fetch(GOOGLE_SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({ phone: phone })
+      });
+      if (!response.ok) throw new Error('Ошибка связи с сервером');
+
+      const data = await response.json();
+
+      if (data.operator && data.operator !== "Не найдено") {
+        selectOp.value = 'custom';
+        customOpInput.style.display = 'block';
+
+        let currentOp = data.operator;
+        let region = data.region || 'Регион неизвестен';
+
+        if (data.old_operator) {
+          infoText.innerHTML = `📍 ${region} | 🔄 Перенесен: <b>${data.old_operator} ➔ ${currentOp}</b>`;
+        } else if (data.mnp_checked) {
+          infoText.innerHTML = `📍 ${region} | ✅ Не перенесен (${currentOp})`;
         } else {
-            document.getElementById('auth-modal').style.display = 'flex';
-            document.getElementById('auth-pass-input').value = '';
-            document.getElementById('auth-error').style.display = 'none';
-            document.getElementById('auth-pass-input').focus();
+          infoText.innerHTML = `📍 ${region} | ℹ️ ${currentOp} (без проверки MNP)`;
         }
+
+        customOpInput.value = currentOp;
+        removeError(customOpInput);
+      } else {
+        infoText.innerHTML = '❌ Номер не найден в базе';
+        customOpInput.value = '';
+      }
+    } catch (error) {
+      infoText.innerHTML = '❌ Ошибка сети';
+      selectOp.value = 'custom';
+      customOpInput.style.display = 'block';
+      customOpInput.placeholder = 'Введи вручную';
     }
+  }, 800);
+}
 
-    function closeAuthModal() {
-        document.getElementById('auth-modal').style.display = 'none';
-    }
+// --- ФОРМА ОТЧЕТА И УТИЛИТЫ ---
+function showToast(msg) {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerText = msg;
+  container.appendChild(toast);
+  setTimeout(() => toast.classList.add('show'), 10);
+  setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, 3000);
+}
 
-    async function submitTabLogin() {
-        const pass = document.getElementById('auth-pass-input').value.trim();
-        const btn = document.getElementById('auth-btn');
-        const err = document.getElementById('auth-error');
-        if (!pass) return;
+function removeError(el) {
+  if (el) el.classList.remove('error-border');
+  if (el && el.id === 'username_custom') document.getElementById('wrap_username').classList.remove('error-border');
+  if (el && (el.id === 'dmf-plus' || el.id === 'dmf-minus')) {
+    document.getElementById('dmf-plus').classList.remove('error-border');
+    document.getElementById('dmf-minus').classList.remove('error-border');
+  }
+}
 
-        btn.disabled = true;
-        btn.innerText = "Проверка...";
-        err.style.display = "none";
+function saveNick() { localStorage.setItem('saved_only_name', document.getElementById('username_custom').value); }
 
-        try {
-            const res = await fetch(GOOGLE_SCRIPT_URL, {
-                method: "POST",
-                body: JSON.stringify({ action: "login", password: pass })
-            });
-            const data = await res.json();
+function processFIO() {
+  const input = document.getElementById('fio_date');
+  let val = input.value;
+  const dateRegex = /(\b\d{2}\.\d{2}\.\d{4})$/;
+  let matchedDate = val.match(dateRegex);
+  let dateStr = matchedDate ? matchedDate[1] : "";
+  let textStr = matchedDate ? val.replace(dateRegex, '') : val;
+  let normalizedText = textStr.toLowerCase().replace(/(^|\s)\S/g, function(l) { return l.toUpperCase(); });
+  let finalVal = normalizedText.trim() + (dateStr ? " " + dateStr : "");
 
-            if (data.status === "ok") {
-                isAddressTabUnlocked = true;
-                closeAuthModal();
-                forceOpenAddressTab();
+  if (val.toUpperCase() === finalVal.toUpperCase() && val !== finalVal) {
+    let start = input.selectionStart;
+    input.value = finalVal;
+    input.setSelectionRange(start, start);
+  }
+}
 
-                if (data.role === "admin") {
-                    savedAdminPass = pass;
-                    document.getElementById('admin-otp-panel').style.display = "block";
-                    document.getElementById('current-otp-display').innerText = data.current_otp;
-                    setInterval(pollCurrentOtp, 4000);
-                }
-            } else {
-                err.innerText = data.message || "Неверный или уже использованный пароль";
-                err.style.display = "block";
-            }
-        } catch (e) {
-            err.innerText = "Ошибка соединения с сервером";
-            err.style.display = "block";
-        } finally {
-            btn.disabled = false;
-            btn.innerText = "Войти";
-        }
-    }
+function setDmf(val) {
+  dmfSelection = val;
+  document.getElementById('dmf-plus').className = val === '+' ? 'dmf-btn active plus' : 'dmf-btn';
+  document.getElementById('dmf-minus').className = val === '-' ? 'dmf-btn active minus' : 'dmf-btn';
+}
 
-    function forceOpenAddressTab() {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-        
-        document.querySelectorAll('.tab-btn')[1].classList.add('active');
-        document.getElementById('tab-address').classList.add('active');
-    }
+function setLang(isGood) {
+  isRussianGood = isGood;
+  document.getElementById('lang-good').className = isGood ? 'toggle-btn active good' : 'toggle-btn';
+  document.getElementById('lang-bad').className = !isGood ? 'toggle-btn active bad' : 'toggle-btn';
+}
 
-    async function pollCurrentOtp() {
-        if (!savedAdminPass) return;
-        try {
-            const res = await fetch(GOOGLE_SCRIPT_URL, {
-                method: "POST",
-                body: JSON.stringify({ action: "get_otp", admin_pass: savedAdminPass })
-            });
-            const data = await res.json();
-            if (data.status === "ok" && data.current_otp) {
-                document.getElementById('current-otp-display').innerText = data.current_otp;
-            }
-        } catch (e) {}
-    }
+function toggleOperatorInput() {
+  const select = document.getElementById('operator_select');
+  const custom = document.getElementById('operator_custom');
+  custom.style.display = select.value === 'custom' ? 'block' : 'none';
+  removeError(custom);
+}
 
-    async function forceRegenOtp() {
-        const res = await fetch(GOOGLE_SCRIPT_URL, {
-            method: "POST",
-            body: JSON.stringify({ action: "regen_otp", admin_pass: savedAdminPass })
-        });
-        const data = await res.json();
-        if (data.status === "ok") document.getElementById('current-otp-display').innerText = data.current_otp;
-    }
+function setOrg(name) { document.getElementById('code_org').value = name; removeError(document.getElementById('code_org')); }
 
-    function copyOtpCode() {
-        const code = document.getElementById('current-otp-display').innerText;
-        navigator.clipboard.writeText(code);
-        showToast("✅ Одноразовый пароль скопирован");
-    }
+function checkDocs() {
+  let snils = document.getElementById('doc_snils').value.replace(/\D/g, '');
+  document.getElementById('status_snils').classList.toggle('valid', snils.length === 11);
 
-    function switchTab(tabName) {
-        if (tabName === 'report') {
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-            
-            document.querySelectorAll('.tab-btn')[0].classList.add('active');
-            document.getElementById('tab-report').classList.add('active');
+  let pass = document.getElementById('doc_passport').value.replace(/\D/g, '');
+  document.getElementById('status_passport').classList.toggle('valid', pass.length === 10);
+
+  let inn = document.getElementById('doc_inn').value.replace(/\D/g, '');
+  document.getElementById('status_inn').classList.toggle('valid', inn.length === 12);
+}
+
+function clearForm() {
+  setDmf('');
+  document.querySelectorAll('#tab-report input[type="text"], #tab-report textarea').forEach(el => { el.value = ''; removeError(el); });
+  document.getElementById('operator_select').value = 'МТС';
+  document.getElementById('operator_custom').style.display = 'none';
+  document.getElementById('operator_info_text').innerHTML = '';
+  setLang(true);
+  if (localStorage.getItem('saved_only_name')) document.getElementById('username_custom').value = localStorage.getItem('saved_only_name');
+  checkDocs();
+}
+
+function copyReport(type) {
+  let errors = [];
+
+  const namePart = document.getElementById('username_custom').value.trim();
+  const fioDate = document.getElementById('fio_date').value.trim();
+  const dateRegex = /\b\d{2}\.\d{2}\.\d{4}$/;
+  const phone = document.getElementById('client_phone').value.trim();
+  const opSelect = document.getElementById('operator_select').value;
+  const opCustom = document.getElementById('operator_custom').value.trim();
+
+  const clientCode = document.getElementById('client_code').value.trim();
+  const codeOrg = document.getElementById('code_org').value.trim();
+  let snils = document.getElementById('doc_snils').value.replace(/\D/g, '');
+  let pass = document.getElementById('doc_passport').value.replace(/\D/g, '');
+  let inn = document.getElementById('doc_inn').value.replace(/\D/g, '');
+  const email = document.getElementById('email').value.trim();
+  const myPhone = document.getElementById('my_phone').value.trim();
+  const desc = document.getElementById('description').value.trim();
+
+  if (type === 'basis' || type === 'full') {
+    if (!namePart) errors.push({id: 'username_custom', msg: 'Укажи свой ник!'});
+    if (!dmfSelection) errors.push({id: 'dmf-plus', msg: 'Выбери кассетку (+ или -)'});
+    if (!dateRegex.test(fioDate) || fioDate.replace(dateRegex, '').trim().split(/\s+/).filter(Boolean).length < 3) errors.push({id: 'fio_date', msg: 'ФИО: нужно 3 слова + дата (ДД.ММ.ГГГГ)'});
+    if (!phone.startsWith('+') || phone.length < 11) errors.push({id: 'client_phone', msg: 'Телефон: от 11 цифр и с +'});
+    if (opSelect === 'custom' && !opCustom) errors.push({id: 'operator_custom', msg: 'Укажи или дождись оператора'});
+  }
+
+  if (type === 'part2' || type === 'full') {
+    if (!clientCode) errors.push({id: 'client_code', msg: 'Код пуст'});
+    if (!codeOrg) errors.push({id: 'code_org', msg: 'Организация пуста'});
+
+    let hasValidDoc = false;
+    if (snils) { if (snils.length === 11) hasValidDoc = true; else errors.push({id: 'doc_snils', msg: 'СНИЛС должен содержать 11 цифр'}); }
+    if (pass) { if (pass.length === 10) hasValidDoc = true; else errors.push({id: 'doc_passport', msg: 'Паспорт должен содержать 10 цифр'}); }
+    if (inn) { if (inn.length === 12) hasValidDoc = true; else errors.push({id: 'doc_inn', msg: 'ИНН должен содержать 12 цифр'}); }
+    if (!hasValidDoc && snils.length === 0 && pass.length === 0 && inn.length === 0) errors.push({id: 'doc_snils', msg: 'Укажи хотя бы один документ правильно!'});
+
+    if (!email) errors.push({id: 'email', msg: 'Почта пуста'});
+    if (!/^\+?\d{10,12}\s+\S+/.test(myPhone)) errors.push({id: 'my_phone', msg: 'Твой номер: нужен формат "+7... детали"'});
+    if (!desc) errors.push({id: 'description', msg: 'Заполни описание'});
+  }
+
+  if (errors.length > 0) {
+    showToast("❌ " + errors[0].msg);
+    errors.forEach(e => {
+      const el = document.getElementById(e.id);
+      if (el) {
+        if (e.id === 'username_custom') {
+          const wrap = document.getElementById('wrap_username');
+          wrap.classList.add('error-border', 'shake');
+          setTimeout(() => wrap.classList.remove('shake'), 400);
+        } else if (e.id === 'dmf-plus') {
+          const btnP = document.getElementById('dmf-plus');
+          const btnM = document.getElementById('dmf-minus');
+          btnP.classList.add('error-border', 'shake');
+          btnM.classList.add('error-border', 'shake');
+          setTimeout(() => { btnP.classList.remove('shake'); btnM.classList.remove('shake'); }, 400);
         } else {
-            tryOpenAddressTab();
+          el.classList.add('error-border', 'shake');
+          setTimeout(() => el.classList.remove('shake'), 400);
         }
+      }
+    });
+    return;
+  }
+
+  const finalNick = namePart ? "Холодник " + namePart : "";
+  const finalOperator = opSelect === 'custom' ? opCustom : opSelect;
+  const finalPhoneLine = phone + (finalOperator ? " " + finalOperator : "");
+
+  let docLines = [];
+  if (snils.length === 11) docLines.push(`СНИЛС ${snils}`);
+  if (pass.length === 10) docLines.push(`Паспорт ${pass}`);
+  if (inn.length === 12) docLines.push(`ИНН ${inn}`);
+  const finalDocsStr = docLines.length > 0 ? docLines.join('\n') : 'Документ ...';
+
+  const part1 = `${finalNick}\nДМФ сип кассетка ${dmfSelection}\nФИО: ${fioDate}\nНомер телефона: ${finalPhoneLine}`;
+  const part2 = `Код который он дал ${clientCode} ${codeOrg}\n${finalDocsStr}\nНа русском : ${isRussianGood ? 'хорошо' : 'плохо'}\nПочта: ${email}\nМой номер: ${myPhone}\nОписание: ${desc}`;
+
+  let finalReport = '';
+  if (type === 'basis') finalReport = part1;
+  else if (type === 'part2') finalReport = part2;
+  else finalReport = part1 + '\n' + part2;
+
+  navigator.clipboard.writeText(finalReport).then(() => {
+    const overlay = document.getElementById('success-overlay');
+    overlay.className = 'show';
+    setTimeout(() => { overlay.className = ''; }, 600);
+  });
+}
+
+function changeTheme(themeName) {
+  document.body.className = 'theme-' + themeName;
+  localStorage.setItem('saved_theme', themeName);
+  document.getElementById('money-bg').style.display = (themeName === 'money') ? 'block' : 'none';
+  document.getElementById('canvas-sakura').style.display = (themeName === 'sakura') ? 'block' : 'none';
+  if (activeAnimation) cancelAnimationFrame(activeAnimation);
+  if (themeName === 'sakura') startSakura();
+}
+
+function startSakura() {
+  const canvas = document.getElementById('canvas-sakura');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  const petals = [];
+  for (let i = 0; i < 35; i++) {
+    petals.push({
+      x: Math.random() * canvas.width, y: Math.random() * canvas.height - canvas.height,
+      w: Math.random() * 6 + 6, h: Math.random() * 4 + 4, opacity: Math.random() * 0.4 + 0.5,
+      speedY: Math.random() * 0.8 + 0.8, speedX: Math.random() * 1 - 0.3,
+      rotation: Math.random() * Math.PI, rotationSpeed: Math.random() * 0.02 - 0.01
+    });
+  }
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < petals.length; i++) {
+      const p = petals[i]; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rotation);
+      ctx.fillStyle = `rgba(255, 174, 191, ${p.opacity})`; ctx.beginPath();
+      ctx.ellipse(0, 0, p.w, p.h, 0, 0, 2 * Math.PI); ctx.fill(); ctx.restore();
+      p.y += p.speedY; p.x += p.speedX + Math.sin(p.y / 30) * 0.3; p.rotation += p.rotationSpeed;
+      if (p.y > canvas.height || p.x > canvas.width || p.x < -20) {
+        petals[i].y = -10; petals[i].x = Math.random() * canvas.width;
+      }
     }
-
-    // --- АНАЛИЗ АДРЕСА ЧЕРЕЗ СЕРВЕР ---
-    async function analyzeReportAddress() {
-        const text = document.getElementById('raw-report-input').value.trim();
-        const resBox = document.getElementById('addr-result-box');
-        const btn = document.getElementById('btn-analyze-addr');
-
-        if (!text) return;
-
-        btn.disabled = true;
-        btn.innerText = "⏳ Анализируем...";
-        resBox.style.display = "block";
-        resBox.innerText = "Отсеиваем мусор, сверяем даты доставок и проверяем дома...";
-
-        try {
-            const response = await fetch(GOOGLE_SCRIPT_URL, {
-                method: "POST",
-                body: JSON.stringify({
-                    action: "analyze_address",
-                    report: text
-                })
-            });
-
-            const data = await response.json();
-            resBox.innerText = data.result || "Ошибка: пустой ответ от сервера.";
-        } catch (err) {
-            resBox.innerText = "Ошибка соединения: " + err.message;
-        } finally {
-            btn.disabled = false;
-            btn.innerText = "Определить адрес";
-        }
-    }
-
-    // --- ПРОВЕРКА ОПЕРАТОРА ТЕЛЕФОНА ---
-    async function detectOperator(inputEl) {
-        let phone = inputEl.value.replace(/\D/g, ''); 
-        const infoText = document.getElementById('operator_info_text');
-        
-        if (phone.length < 11) {
-            infoText.innerHTML = '';
-            return; 
-        }
-
-        clearTimeout(operatorTimeout);
-        
-        operatorTimeout = setTimeout(async () => {
-            const customOpInput = document.getElementById('operator_custom');
-            const selectOp = document.getElementById('operator_select');
-            
-            try {
-                infoText.innerHTML = '⏳ Определяем оператора и регион...';
-                
-                const response = await fetch(GOOGLE_SCRIPT_URL, {
-                    method: "POST",
-                    body: JSON.stringify({ phone: phone })
-                });
-                if (!response.ok) throw new Error('Ошибка связи с сервером');
-                
-                const data = await response.json();
-
-                if (data.operator) {
-                    selectOp.value = 'custom';
-                    customOpInput.style.display = 'block';
-                    
-                    let currentOp = data.operator;
-                    let region = data.region || 'Регион неизвестен';
-                    
-                    if (data.old_operator) {
-                        infoText.innerHTML = `📍 ${region} | 🔄 Перенесен: <b>${data.old_operator} ➔ ${currentOp}</b>`;
-                    } else {
-                        infoText.innerHTML = `📍 ${region} | ✅ Не перенесен (${currentOp})`;
-                    }
-
-                    customOpInput.value = currentOp;
-                    removeError(customOpInput);
-                } else {
-                    infoText.innerHTML = '❌ Номер не найден в базе';
-                    customOpInput.value = '';
-                }
-            } catch (error) {
-                console.error("Ошибка API через Google:", error);
-                infoText.innerHTML = '❌ Ошибка сети';
-                selectOp.value = 'custom';
-                customOpInput.style.display = 'block';
-                customOpInput.placeholder = 'Введи вручную';
-            }
-        }, 800);
-    }
-
-    function showToast(msg) {
-        const container = document.getElementById('toast-container');
-        const toast = document.createElement('div');
-        toast.className = `toast`;
-        toast.innerText = msg;
-        container.appendChild(toast);
-        setTimeout(() => toast.classList.add('show'), 10);
-        setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, 3000);
-    }
-
-    function removeError(el) {
-        if(el) el.classList.remove('error-border');
-        if(el && el.id === 'username_custom') document.getElementById('wrap_username').classList.remove('error-border');
-        if(el && (el.id === 'dmf-plus' || el.id === 'dmf-minus')) {
-            document.getElementById('dmf-plus').classList.remove('error-border');
-            document.getElementById('dmf-minus').classList.remove('error-border');
-        }
-    }
-
-    function saveNick() { localStorage.setItem('saved_only_name', document.getElementById('username_custom').value); }
-
-    function processFIO() {
-        const input = document.getElementById('fio_date');
-        let val = input.value;
-        const dateRegex = /(\b\d{2}\.\d{2}\.\d{4})$/;
-        let matchedDate = val.match(dateRegex);
-        let dateStr = matchedDate ? matchedDate[1] : "";
-        let textStr = matchedDate ? val.replace(dateRegex, '') : val;
-        let normalizedText = textStr.toLowerCase().replace(/(^|\s)\S/g, function(l) { return l.toUpperCase(); });
-        let finalVal = normalizedText.trim() + (dateStr ? " " + dateStr : "");
-        
-        if(val.toUpperCase() === finalVal.toUpperCase() && val !== finalVal) {
-            let start = input.selectionStart;
-            input.value = finalVal;
-            input.setSelectionRange(start, start);
-        }
-    }
-    
-    function setDmf(val) {
-        dmfSelection = val;
-        document.getElementById('dmf-plus').className = val === '+' ? 'dmf-btn active plus' : 'dmf-btn';
-        document.getElementById('dmf-minus').className = val === '-' ? 'dmf-btn active minus' : 'dmf-btn';
-    }
-
-    function setLang(isGood) {
-        isRussianGood = isGood;
-        document.getElementById('lang-good').className = isGood ? 'toggle-btn active good' : 'toggle-btn';
-        document.getElementById('lang-bad').className = !isGood ? 'toggle-btn active bad' : 'toggle-btn';
-    }
-
-    function toggleOperatorInput() {
-        const select = document.getElementById('operator_select');
-        const custom = document.getElementById('operator_custom');
-        custom.style.display = select.value === 'custom' ? 'block' : 'none';
-        removeError(custom);
-    }
-
-    function setOrg(name) { document.getElementById('code_org').value = name; removeError(document.getElementById('code_org')); }
-
-    function checkDocs() {
-        let snils = document.getElementById('doc_snils').value.replace(/\D/g, '');
-        document.getElementById('status_snils').classList.toggle('valid', snils.length === 11);
-
-        let pass = document.getElementById('doc_passport').value.replace(/\D/g, '');
-        document.getElementById('status_passport').classList.toggle('valid', pass.length === 10);
-
-        let inn = document.getElementById('doc_inn').value.replace(/\D/g, '');
-        document.getElementById('status_inn').classList.toggle('valid', inn.length === 12);
-    }
-
-    function clearForm() {
-        setDmf('');
-        document.querySelectorAll('input[type="text"], textarea').forEach(el => { el.value = ''; removeError(el); });
-        document.getElementById('operator_select').value = 'МТС';
-        document.getElementById('operator_custom').style.display = 'none';
-        document.getElementById('operator_info_text').innerHTML = ''; 
-        setLang(true);
-        if(localStorage.getItem('saved_only_name')) document.getElementById('username_custom').value = localStorage.getItem('saved_only_name');
-        checkDocs();
-    }
-
-    function copyReport(type) {
-        let errors = [];
-        
-        const namePart = document.getElementById('username_custom').value.trim();
-        const fioDate = document.getElementById('fio_date').value.trim();
-        const dateRegex = /\b\d{2}\.\d{2}\.\d{4}$/;
-        const phone = document.getElementById('client_phone').value.trim();
-        const opSelect = document.getElementById('operator_select').value;
-        const opCustom = document.getElementById('operator_custom').value.trim();
-        
-        const clientCode = document.getElementById('client_code').value.trim();
-        const codeOrg = document.getElementById('code_org').value.trim();
-        let snils = document.getElementById('doc_snils').value.replace(/\D/g, '');
-        let pass = document.getElementById('doc_passport').value.replace(/\D/g, '');
-        let inn = document.getElementById('doc_inn').value.replace(/\D/g, '');
-        const email = document.getElementById('email').value.trim();
-        const myPhone = document.getElementById('my_phone').value.trim();
-        const desc = document.getElementById('description').value.trim();
-
-        if (type === 'basis' || type === 'full') {
-            if (!namePart) errors.push({id: 'username_custom', msg: 'Укажи свой ник!'});
-            if (!dmfSelection) errors.push({id: 'dmf-plus', msg: 'Выбери кассетку (+ или -)'});
-            if (!dateRegex.test(fioDate) || fioDate.replace(dateRegex, '').trim().split(/\s+/).filter(Boolean).length < 3) errors.push({id: 'fio_date', msg: 'ФИО: нужно 3 слова + дата (ДД.ММ.ГГГГ)'});
-            if (!phone.startsWith('+') || phone.length < 11) errors.push({id: 'client_phone', msg: 'Телефон: от 11 цифр и с +'});
-            if (opSelect === 'custom' && !opCustom) errors.push({id: 'operator_custom', msg: 'Укажи или дождись оператора'});
-        }
-
-        if (type === 'part2' || type === 'full') {
-            if (!clientCode) errors.push({id: 'client_code', msg: 'Код пуст'});
-            if (!codeOrg) errors.push({id: 'code_org', msg: 'Организация пуста'});
-            
-            let hasValidDoc = false;
-            if (snils) { if (snils.length === 11) hasValidDoc = true; else errors.push({id: 'doc_snils', msg: 'СНИЛС должен содержать 11 цифр'}); }
-            if (pass) { if (pass.length === 10) hasValidDoc = true; else errors.push({id: 'doc_passport', msg: 'Паспорт должен содержать 10 цифр'}); }
-            if (inn) { if (inn.length === 12) hasValidDoc = true; else errors.push({id: 'doc_inn', msg: 'ИНН должен содержать 12 цифр'}); }
-            if (!hasValidDoc && snils.length === 0 && pass.length === 0 && inn.length === 0) errors.push({id: 'doc_snils', msg: 'Укажи хотя бы один документ правильно!'});
-
-            if (!email) errors.push({id: 'email', msg: 'Почта пуста'});
-            if (!/^\+?\d{10,12}\s+\S+/.test(myPhone)) errors.push({id: 'my_phone', msg: 'Твой номер: нужен формат "+7... детали"'});
-            if (!desc) errors.push({id: 'description', msg: 'Заполни описание'});
-        }
-
-        if (errors.length > 0) {
-            showToast("❌ " + errors[0].msg);
-            errors.forEach(e => {
-                const el = document.getElementById(e.id);
-                if (el) {
-                    if (e.id === 'username_custom') {
-                        const wrap = document.getElementById('wrap_username');
-                        wrap.classList.add('error-border', 'shake');
-                        setTimeout(() => wrap.classList.remove('shake'), 400);
-                    } else if (e.id === 'dmf-plus') {
-                        const btnP = document.getElementById('dmf-plus');
-                        const btnM = document.getElementById('dmf-minus');
-                        btnP.classList.add('error-border', 'shake');
-                        btnM.classList.add('error-border', 'shake');
-                        setTimeout(() => { btnP.classList.remove('shake'); btnM.classList.remove('shake'); }, 400);
-                    } else {
-                        el.classList.add('error-border', 'shake');
-                        setTimeout(() => el.classList.remove('shake'), 400);
-                    }
-                }
-            });
-            return;
-        }
-
-        const finalNick = namePart ? "Холодник " + namePart : "";
-        const finalOperator = opSelect === 'custom' ? opCustom : opSelect;
-        const finalPhoneLine = phone + (finalOperator ? " " + finalOperator : "");
-        
-        let docLines = [];
-        if (snils.length === 11) docLines.push(`СНИЛС ${snils}`);
-        if (pass.length === 10) docLines.push(`Паспорт ${pass}`);
-        if (inn.length === 12) docLines.push(`ИНН ${inn}`);
-        const finalDocsStr = docLines.length > 0 ? docLines.join('\n') : 'Документ ...';
-
-        const part1 = `${finalNick}\nДМФ сип кассетка ${dmfSelection}\nФИО: ${fioDate}\nНомер телефона: ${finalPhoneLine}`;
-        const part2 = `Код который он дал ${clientCode} ${codeOrg}\n${finalDocsStr}\nНа русском : ${isRussianGood ? 'хорошо' : 'плохо'}\nПочта: ${email}\nМой номер: ${myPhone}\nОписание: ${desc}`;
-
-        let finalReport = '';
-        if (type === 'basis') finalReport = part1;
-        else if (type === 'part2') finalReport = part2;
-        else finalReport = part1 + '\n' + part2;
-
-        navigator.clipboard.writeText(finalReport).then(() => {
-            const overlay = document.getElementById('success-overlay');
-            overlay.className = 'show';
-            setTimeout(() => { overlay.className = ''; }, 600);
-        });
-    }
-
-    function changeTheme(themeName) {
-        document.body.className = 'theme-' + themeName;
-        localStorage.setItem('saved_theme', themeName);
-        document.getElementById('money-bg').style.display = (themeName === 'money') ? 'block' : 'none';
-        document.getElementById('canvas-sakura').style.display = (themeName === 'sakura') ? 'block' : 'none';
-        if (activeAnimation) cancelAnimationFrame(activeAnimation);
-        if (themeName === 'sakura') startSakura();
-    }
-
-    function startSakura() {
-        const canvas = document.getElementById('canvas-sakura');
-        const ctx = canvas.getContext('2d');
-        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
-        const petals = [];
-        for (let i = 0; i < 35; i++) {
-            petals.push({
-                x: Math.random() * canvas.width, y: Math.random() * canvas.height - canvas.height,
-                w: Math.random() * 6 + 6, h: Math.random() * 4 + 4, opacity: Math.random() * 0.4 + 0.5,
-                speedY: Math.random() * 0.8 + 0.8, speedX: Math.random() * 1 - 0.3,
-                rotation: Math.random() * Math.PI, rotationSpeed: Math.random() * 0.02 - 0.01
-            });
-        }
-        function draw() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            for (let i = 0; i < petals.length; i++) {
-                const p = petals[i]; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rotation);
-                ctx.fillStyle = `rgba(255, 174, 191, ${p.opacity})`; ctx.beginPath();
-                ctx.ellipse(0, 0, p.w, p.h, 0, 0, 2 * Math.PI); ctx.fill(); ctx.restore();
-                p.y += p.speedY; p.x += p.speedX + Math.sin(p.y / 30) * 0.3; p.rotation += p.rotationSpeed;
-                if (p.y > canvas.height || p.x > canvas.width || p.x < -20) {
-                    petals[i].y = -10; petals[i].x = Math.random() * canvas.width;
-                }
-            }
-            activeAnimation = requestAnimationFrame(draw);
-        }
-        draw();
-    }
-</script> 
+    activeAnimation = requestAnimationFrame(draw);
+  }
+  draw();
+}
+</script>
 </body>
 </html>
