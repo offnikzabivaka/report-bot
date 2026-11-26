@@ -232,15 +232,55 @@ body.theme-light .operator-info-text { color: #1976d2; }
 }
 .poll-opt-btn:hover { opacity: 0.88; transform: translateY(-1px); }
 
+/* БЛОКИРОВКА САЙТА ДО РАЗРЕШЕНИЯ УВЕДОМЛЕНИЙ */
+#notify-gate-modal {
+  position: fixed; inset: 0; z-index: 100000;
+  background: rgba(10, 13, 18, 0.95); backdrop-filter: blur(8px);
+  display: none; align-items: center; justify-content: center;
+  padding: 18px; box-sizing: border-box;
+}
+.notify-gate-card {
+  background: #161920; border: 1px solid var(--accent-color);
+  border-radius: 16px; padding: 26px 22px; width: 100%; max-width: 340px;
+  text-align: center; box-shadow: 0 14px 40px rgba(0,0,0,0.75);
+  display: flex; flex-direction: column; gap: 12px; align-items: center;
+  color: #ffffff;
+}
+.notify-gate-icon { font-size: 42px; line-height: 1; }
+.notify-gate-title { font-size: 16px; font-weight: 800; color: #ffffff; }
+.notify-gate-text { font-size: 13px; color: #b8c4d4; line-height: 1.5; white-space: pre-line; }
+.notify-gate-btn {
+  width: 100%; background: var(--accent-color); color: #000; border: none;
+  padding: 12px; border-radius: 9px; font-weight: 800; font-size: 14px;
+  cursor: pointer; transition: 0.2s; margin-top: 4px;
+}
+.notify-gate-btn:hover { opacity: 0.9; }
+.notify-gate-btn.secondary {
+  background: transparent; color: #a0aec0; border: 1px solid #2e3543;
+  font-size: 12px; padding: 9px; margin-top: 0;
+}
+.notify-gate-btn.secondary:hover { border-color: var(--accent-color); color: #ffffff; }
+
 /* ПРОСМОТР КАРТИНКИ В ПОЛНЫЙ РАЗМЕР */
 #img-lightbox {
-  position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 100000;
+  position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 100001;
   display: none; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out;
 }
 #img-lightbox img { max-width: 95vw; max-height: 92vh; border-radius: 10px; box-shadow: 0 8px 30px rgba(0,0,0,0.7); }
 </style>
 </head>
 <body class="theme-crm">
+
+<!-- БЛОКИРОВКА САЙТА ДО РАЗРЕШЕНИЯ УВЕДОМЛЕНИЙ -->
+<div id="notify-gate-modal">
+  <div class="notify-gate-card">
+    <div class="notify-gate-icon" id="notify-gate-icon">🔔</div>
+    <div class="notify-gate-title" id="notify-gate-title">Разрешите отправку сообщений</div>
+    <div class="notify-gate-text" id="notify-gate-text">Чтобы пользоваться сайтом, необходимо разрешить отправку уведомлений от сайта.</div>
+    <button class="notify-gate-btn" id="notify-gate-btn" onclick="requestNotificationGate()">Разрешить уведомления</button>
+    <button class="notify-gate-btn secondary" id="notify-gate-reload" onclick="location.reload()" style="display:none;">🔄 Обновить страницу</button>
+  </div>
+</div>
 
 <!-- КНОПКА СООБЩЕНИЙ СПРАВА СВЕРХУ -->
 <button id="msg-fab-btn" onclick="toggleMsgDrawer()" title="Сообщения от сайта">
@@ -447,7 +487,7 @@ body.theme-light .operator-info-text { color: #1976d2; }
 
 <script>
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwk0QWQ521aIEdXfNE50LNFjIkBCLkLdfjJuBUUetQmeSKJsIUd1A6tvstwuU4rShqifg/exec";
-const APP_VERSION = "2.1";
+const APP_VERSION = "2.2";
 const SITE_ICON_URL = "https://cdn-icons-png.flaticon.com/128/17433/17433502.png";
 
 let dmfSelection = '';
@@ -463,6 +503,7 @@ let pendingPollTimer = null;
 let siteMessages = [];
 let isMsgDrawerOpen = false;
 let shownPollId = "";
+let notifyGateTimer = null;
 
 window.onload = function() {
   if (localStorage.getItem('saved_only_name')) {
@@ -471,6 +512,7 @@ window.onload = function() {
   changeTheme(localStorage.getItem('saved_theme') || 'crm');
   checkDocs();
   updateNotifyButton();
+  initNotificationWatcher();
   initSession();
 };
 
@@ -553,6 +595,131 @@ function showDesktopNotification(title, body) {
     }
   } catch (e) {}
 }
+
+// --- ПРИНУДИТЕЛЬНАЯ БЛОКИРОВКА ДО РАЗРЕШЕНИЯ УВЕДОМЛЕНИЙ ---
+function setSiteLocked(locked) {
+  const targets = [
+    document.querySelector('.main-panel'),
+    document.getElementById('msg-fab-btn'),
+    document.getElementById('msg-drawer'),
+    document.getElementById('poll-widget'),
+    document.getElementById('stage-modal')
+  ];
+  targets.forEach(el => {
+    if (!el) return;
+    if (locked) el.setAttribute('inert', '');
+    else el.removeAttribute('inert');
+  });
+}
+
+function checkNotificationGate() {
+  const modal = document.getElementById('notify-gate-modal');
+  const icon = document.getElementById('notify-gate-icon');
+  const title = document.getElementById('notify-gate-title');
+  const text = document.getElementById('notify-gate-text');
+  const btn = document.getElementById('notify-gate-btn');
+  const reloadBtn = document.getElementById('notify-gate-reload');
+  if (!modal) return;
+
+  const supported = ("Notification" in window) && window.isSecureContext;
+  if (!supported) {
+    icon.innerText = "⚠️";
+    title.innerText = "Уведомления недоступны";
+    text.innerText = "Для работы сайта нужны системные уведомления.\nОткройте сайт по защищённой ссылке (https://) в Chrome, Edge или Firefox (локальный файл не поддерживает уведомления).";
+    btn.innerText = "Проверить снова";
+    reloadBtn.style.display = "block";
+    modal.style.display = "flex";
+    setSiteLocked(true);
+    return;
+  }
+
+  const perm = Notification.permission;
+  updateNotifyButton();
+
+  if (perm === "granted") {
+    modal.style.display = "none";
+    setSiteLocked(false);
+    if (notifyGateTimer) {
+      clearInterval(notifyGateTimer);
+      notifyGateTimer = null;
+    }
+    return;
+  }
+
+  modal.style.display = "flex";
+  setSiteLocked(true);
+  if (!notifyGateTimer) {
+    notifyGateTimer = setInterval(checkNotificationGate, 2000);
+  }
+
+  if (perm === "denied") {
+    icon.innerText = "⛔";
+    title.innerText = "Уведомления заблокированы";
+    text.innerText = "Вы запретили отправку сообщений от сайта. Без разрешения пользоваться сайтом нельзя.\n\nКак включить:\n1. Нажмите значок настроек/замка слева от адресной строки.\n2. В пункте «Уведомления» выберите «Разрешить».\n3. Нажмите «Обновить страницу».";
+    btn.innerText = "Я разрешил — проверить";
+    reloadBtn.style.display = "block";
+  } else {
+    icon.innerText = "🔔";
+    title.innerText = "Разрешите отправку сообщений";
+    text.innerText = "Чтобы пользоваться сайтом, необходимо разрешить отправку сообщений и уведомлений.\n\nНажмите кнопку ниже и выберите «Разрешить».";
+    btn.innerText = "Разрешить уведомления";
+    reloadBtn.style.display = "none";
+  }
+}
+
+function requestNotificationGate() {
+  if (!("Notification" in window) || !window.isSecureContext) {
+    checkNotificationGate();
+    return;
+  }
+  if (Notification.permission === "granted") {
+    checkNotificationGate();
+    return;
+  }
+  if (Notification.permission === "denied") {
+    checkNotificationGate();
+    showToast("Включите уведомления в настройках браузера слева от адреса");
+    return;
+  }
+  Notification.requestPermission().then(perm => {
+    checkNotificationGate();
+    if (perm === "granted") {
+      playNotifySound();
+      showToast("✅ Уведомления разрешены");
+    }
+  });
+}
+
+function initNotificationWatcher() {
+  checkNotificationGate();
+  window.addEventListener('focus', checkNotificationGate);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkNotificationGate();
+  });
+  if (navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({ name: 'notifications' }).then(status => {
+      status.onchange = checkNotificationGate;
+    }).catch(() => {});
+  }
+}
+
+function forceReloadToVersion(ver) {
+  const now = Date.now();
+  const lastTry = Number(sessionStorage.getItem('last_ver_reload_ts') || 0);
+  if (now - lastTry < 15000) return;
+  sessionStorage.setItem('last_ver_reload_ts', String(now));
+  try {
+    if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('v', String(ver));
+      url.searchParams.set('_t', String(now));
+      window.location.replace(url.toString());
+      return;
+    }
+  } catch (e) {}
+  location.reload();
+}
+
 
 // --- ШТОРКА СООБЩЕНИЙ СПРАВА СВЕРХУ ---
 function getStoredIdSet(key) {
@@ -790,6 +957,11 @@ async function submitStage() {
     });
     const data = await res.json();
     if (data.status === "ok") {
+      if (data.requiredVersion && data.requiredVersion !== APP_VERSION) {
+        localStorage.setItem('app_user_stage', data.stage || val);
+        forceReloadToVersion(data.requiredVersion);
+        return;
+      }
       userStage = data.stage || val;
       accessStatus = data.access || "none";
       localStorage.setItem('app_user_stage', userStage);
@@ -836,7 +1008,7 @@ async function syncUserWithServer(isInit) {
     const data = await res.json();
     if (data.status === "ok") {
       if (data.requiredVersion && data.requiredVersion !== APP_VERSION) {
-        location.reload();
+        forceReloadToVersion(data.requiredVersion);
         return;
       }
       if (data.access) {
