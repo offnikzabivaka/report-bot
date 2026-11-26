@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Корректное заполнение отчёта By.Aiven</title>
+<!-- Иконка во вкладке браузера: положи файл icon.png рядом с index.html или укажи прямую ссылку -->
+<link rel="icon" type="image/png" href="icon.png">
 <style>
 :root {
   --bg-color: #0a0a0a; --panel-bg: rgba(20, 20, 20, 0.95); --text-color: #e0e0e0;
@@ -40,11 +42,12 @@ body.theme-light { --bg-color: #f5f5f5; --panel-bg: #ffffff; --text-color: #3333
 }
 
 .stage-bar {
-  display: flex; justify-content: space-between; align-items: center;
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
   background: var(--input-bg); border: 1px solid var(--border-color);
   padding: 7px 12px; border-radius: 8px; font-size: 12px;
 }
 .stage-bar b { color: var(--accent-color); }
+.stage-bar-actions { display: flex; gap: 6px; align-items: center; }
 .stage-change-btn {
   background: transparent; border: 1px solid var(--border-color); color: var(--label-color);
   padding: 3px 8px; border-radius: 6px; cursor: pointer; font-size: 11px; transition: 0.2s;
@@ -161,6 +164,30 @@ body.theme-light .operator-info-text { color: #1976d2; }
   padding: 12px; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; transition: 0.2s;
 }
 .access-req-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* МОДАЛКА СООБЩЕНИЯ / ОПРОСА ОТ АДМИНА */
+#broadcast-modal {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(10, 13, 18, 0.85); z-index: 99998;
+  display: none; align-items: center; justify-content: center;
+  backdrop-filter: blur(4px); padding: 15px; box-sizing: border-box;
+}
+.broadcast-card {
+  background: var(--panel-bg); border: 1px solid var(--accent-color);
+  border-radius: 14px; padding: 22px; width: 100%; max-width: 340px;
+  text-align: center; box-shadow: 0 12px 35px rgba(0, 0, 0, 0.65);
+  display: flex; flex-direction: column; gap: 14px;
+}
+.broadcast-title { font-size: 15px; font-weight: bold; color: var(--accent-color); }
+.broadcast-text { font-size: 14px; color: var(--text-color); line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+.broadcast-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.broadcast-btn {
+  flex: 1; min-width: 100px; padding: 10px 14px; border-radius: 8px; border: none;
+  font-weight: bold; font-size: 13px; cursor: pointer; transition: 0.2s;
+  background: var(--accent-color); color: #000;
+}
+.broadcast-btn:hover { opacity: 0.88; }
+.broadcast-btn.secondary { background: var(--input-bg); color: var(--text-color); border: 1px solid var(--border-color); }
 </style>
 </head>
 <body class="theme-crm">
@@ -179,6 +206,15 @@ body.theme-light .operator-info-text { color: #1976d2; }
       <button id="stage-cancel-btn" onclick="closeStageModal()" style="display:none; background:#2a2f3a; color:#a0aec0; border:none; padding:11px 14px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:13px;">Отмена</button>
     </div>
     <div id="stage-error" style="color:#ff5252; font-size:12px; margin-top:10px; display:none;"></div>
+  </div>
+</div>
+
+<!-- МОДАЛКА СООБЩЕНИЯ / ОПРОСА ОТ АДМИНА -->
+<div id="broadcast-modal">
+  <div class="broadcast-card">
+    <div class="broadcast-title" id="broadcast-title">📢 Сообщение</div>
+    <div class="broadcast-text" id="broadcast-text"></div>
+    <div class="broadcast-actions" id="broadcast-actions"></div>
   </div>
 </div>
 
@@ -202,7 +238,10 @@ body.theme-light .operator-info-text { color: #1976d2; }
   <!-- ПАНЕЛЬ ТЕКУЩЕГО СТЕЙДЖА -->
   <div class="stage-bar" id="stage-bar" style="display:none;">
     <span>👤 Стейдж: <b id="stage-display">—</b></span>
-    <button class="stage-change-btn" onclick="openStageModal(true)">Сменить</button>
+    <div class="stage-bar-actions">
+      <button class="stage-change-btn" id="notify-perm-btn" onclick="enableDesktopNotifications()" title="Включить уведомления Windows" style="display:none;">🔔 Уведомления</button>
+      <button class="stage-change-btn" onclick="openStageModal(true)">Сменить</button>
+    </div>
   </div>
 
   <!-- ПЕРЕКЛЮЧАТЕЛЬ ВКЛАДОК -->
@@ -326,14 +365,12 @@ body.theme-light .operator-info-text { color: #1976d2; }
 
   <!-- ВКЛАДКА 2: ПРОБИВ АДРЕСА -->
   <div id="tab-address" class="tab-content">
-    <!-- Экран запроса доступа -->
     <div id="addr-lock-block" class="access-card">
       <div class="access-card-icon" id="addr-lock-icon">🔒</div>
       <div class="access-card-text" id="addr-lock-text">Для доступа к пробиву адреса отправьте заявку администратору.</div>
       <button id="btn-request-access" class="access-req-btn" onclick="requestAddressAccess()">Запросить доступ</button>
     </div>
 
-    <!-- Рабочая зона пробива (открывается после одобрения в Telegram) -->
     <div id="addr-tool-block" style="display:none; flex-direction:column; gap:14px;">
       <div class="row">
         <label>Сырой текст отчета:</label>
@@ -362,9 +399,10 @@ let operatorTimeout = null;
 
 let userId = "";
 let userStage = "";
-let accessStatus = "none"; // none | pending | approved | rejected
+let accessStatus = "none";
 let heartbeatTimer = null;
 let pendingPollTimer = null;
+let shownBroadcastId = "";
 
 window.onload = function() {
   if (localStorage.getItem('saved_only_name')) {
@@ -372,8 +410,136 @@ window.onload = function() {
   }
   changeTheme(localStorage.getItem('saved_theme') || 'crm');
   checkDocs();
+  updateNotifyButton();
   initSession();
 };
+
+// --- ЗВУК И СИСТЕМНЫЕ УВЕДОМЛЕНИЯ WINDOWS ---
+function playNotifySound() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    [880, 1174.66].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.14 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.14);
+      osc.stop(now + idx * 0.14 + 0.28);
+    });
+  } catch (e) {}
+}
+
+function updateNotifyButton() {
+  const btn = document.getElementById('notify-perm-btn');
+  if (!btn) return;
+  if ("Notification" in window && Notification.permission === "default") {
+    btn.style.display = "inline-block";
+  } else {
+    btn.style.display = "none";
+  }
+}
+
+function enableDesktopNotifications() {
+  if (!("Notification" in window)) {
+    showToast("Браузер не поддерживает системные уведомления");
+    return;
+  }
+  Notification.requestPermission().then(perm => {
+    updateNotifyButton();
+    if (perm === "granted") {
+      playNotifySound();
+      showToast("✅ Уведомления Windows включены");
+    } else if (perm === "denied") {
+      showToast("❌ Уведомления заблокированы в браузере");
+    }
+  });
+}
+
+function showDesktopNotification(title, body) {
+  try {
+    if ("Notification" in window && Notification.permission === "granted") {
+      const n = new Notification(title, {
+        body: body,
+        icon: "icon.png",
+        silent: false
+      });
+      n.onclick = function() {
+        window.focus();
+        this.close();
+      };
+    }
+  } catch (e) {}
+}
+
+// --- ПОКАЗ СООБЩЕНИЙ И ОПРОСОВ ОТ АДМИНА ---
+function handleIncomingBroadcast(b) {
+  if (!b || !b.id) return;
+  const lastSeen = localStorage.getItem('last_seen_broadcast_id') || "";
+  if (b.id === lastSeen || b.id === shownBroadcastId) return;
+
+  shownBroadcastId = b.id;
+  const title = b.type === "poll" ? "📋 Опрос от администратора" : "📢 Сообщение от администратора";
+
+  document.getElementById('broadcast-title').innerText = title;
+  document.getElementById('broadcast-text').innerText = b.text;
+
+  const actionsEl = document.getElementById('broadcast-actions');
+  actionsEl.innerHTML = "";
+
+  if (b.type === "poll") {
+    const opts = (b.options && b.options.length > 0) ? b.options : ["Да", "Нет"];
+    opts.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = "broadcast-btn";
+      btn.innerText = opt;
+      btn.onclick = () => submitPollVote(b.id, opt);
+      actionsEl.appendChild(btn);
+    });
+  } else {
+    const okBtn = document.createElement('button');
+    okBtn.className = "broadcast-btn";
+    okBtn.innerText = "Понятно";
+    okBtn.onclick = () => closeBroadcastModal(b.id);
+    actionsEl.appendChild(okBtn);
+  }
+
+  document.getElementById('broadcast-modal').style.display = 'flex';
+  playNotifySound();
+  showDesktopNotification(title, b.text);
+}
+
+function closeBroadcastModal(bId) {
+  localStorage.setItem('last_seen_broadcast_id', bId);
+  document.getElementById('broadcast-modal').style.display = 'none';
+}
+
+async function submitPollVote(bId, answer) {
+  localStorage.setItem('last_seen_broadcast_id', bId);
+  document.getElementById('broadcast-modal').style.display = 'none';
+  showToast("✅ Ответ отправлен: " + answer);
+
+  try {
+    await fetch(GOOGLE_SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "poll_vote",
+        userId: userId,
+        stage: userStage,
+        broadcastId: bId,
+        answer: answer
+      })
+    });
+  } catch (e) {}
+}
 
 // --- СЕССИЯ, СТЕЙДЖ И ОНЛАЙН ---
 function getOrCreateUserId() {
@@ -442,6 +608,11 @@ async function submitStage() {
   btn.innerText = "Вход...";
   err.style.display = 'none';
 
+  // Запрашиваем разрешение на уведомления Windows при первом входе
+  if ("Notification" in window && Notification.permission === "default") {
+    Notification.requestPermission().then(updateNotifyButton);
+  }
+
   try {
     const res = await fetch(GOOGLE_SCRIPT_URL, {
       method: "POST",
@@ -462,6 +633,7 @@ async function submitStage() {
       showStageBar(userStage);
       closeStageModal();
       renderAddressAccessUI();
+      if (data.broadcast) handleIncomingBroadcast(data.broadcast);
       startHeartbeat();
     } else {
       err.innerText = data.message || "Ошибка регистрации стейджа";
@@ -479,6 +651,7 @@ async function submitStage() {
 function showStageBar(stage) {
   document.getElementById('stage-display').innerText = stage;
   document.getElementById('stage-bar').style.display = 'flex';
+  updateNotifyButton();
 }
 
 async function syncUserWithServer(isInit) {
@@ -493,22 +666,25 @@ async function syncUserWithServer(isInit) {
       })
     });
     const data = await res.json();
-    if (data.status === "ok" && data.access) {
-      const prev = accessStatus;
-      accessStatus = data.access;
-      if (prev !== accessStatus) renderAddressAccessUI();
+    if (data.status === "ok") {
+      if (data.access) {
+        const prev = accessStatus;
+        accessStatus = data.access;
+        if (prev !== accessStatus) renderAddressAccessUI();
+      }
+      if (data.broadcast) handleIncomingBroadcast(data.broadcast);
     }
   } catch (e) {}
 }
 
 function sendHeartbeat() {
-  if (document.hidden || !userId || !userStage) return;
+  if (!userId || !userStage) return;
   syncUserWithServer(false);
 }
 
 function startHeartbeat() {
   if (heartbeatTimer) clearInterval(heartbeatTimer);
-  heartbeatTimer = setInterval(sendHeartbeat, 35000);
+  heartbeatTimer = setInterval(sendHeartbeat, 20000);
 }
 
 // --- ВКЛАДКИ И ЗАПРОС ДОСТУПА К ПРОБИВУ ---
