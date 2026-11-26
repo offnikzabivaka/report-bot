@@ -4,8 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Корректное заполнение отчёта By.Aiven</title>
-<!-- Иконка во вкладке браузера: положи файл icon.png рядом с index.html или укажи прямую ссылку -->
-<link rel="icon" type="image/png"https://cdn-icons-png.flaticon.com/128/17433/17433502.png">
+<link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/128/17433/17433502.png">
 <style>
 :root {
   --bg-color: #0a0a0a; --panel-bg: rgba(20, 20, 20, 0.95); --text-color: #e0e0e0;
@@ -391,6 +390,8 @@ body.theme-light .operator-info-text { color: #1976d2; }
 
 <script>
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwk0QWQ521aIEdXfNE50LNFjIkBCLkLdfjJuBUUetQmeSKJsIUd1A6tvstwuU4rShqifg/exec";
+const APP_VERSION = "2.0";
+const SITE_ICON_URL = "https://cdn-icons-png.flaticon.com/128/17433/17433502.png";
 
 let dmfSelection = '';
 let isRussianGood = true;
@@ -469,7 +470,7 @@ function showDesktopNotification(title, body) {
     if ("Notification" in window && Notification.permission === "granted") {
       const n = new Notification(title, {
         body: body,
-        icon: "icon.png",
+        icon: SITE_ICON_URL,
         silent: false
       });
       n.onclick = function() {
@@ -608,7 +609,6 @@ async function submitStage() {
   btn.innerText = "Вход...";
   err.style.display = 'none';
 
-  // Запрашиваем разрешение на уведомления Windows при первом входе
   if ("Notification" in window && Notification.permission === "default") {
     Notification.requestPermission().then(updateNotifyButton);
   }
@@ -667,6 +667,10 @@ async function syncUserWithServer(isInit) {
     });
     const data = await res.json();
     if (data.status === "ok") {
+      if (data.requiredVersion && data.requiredVersion !== APP_VERSION) {
+        location.reload();
+        return;
+      }
       if (data.access) {
         const prev = accessStatus;
         accessStatus = data.access;
@@ -806,6 +810,7 @@ async function analyzeReportAddress() {
         action: "analyze_address",
         userId: userId,
         stage: userStage,
+        version: APP_VERSION,
         report: text
       })
     });
