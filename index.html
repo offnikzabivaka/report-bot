@@ -155,6 +155,30 @@ body.theme-light .operator-info-text { color: #1976d2; }
 }
 .access-req-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
+/* БЛОК ПРОВЕРКИ НОМЕРА НА ВКЛАДКЕ ПРОБИВА АДРЕСА */
+.phone-lookup-box {
+  background: var(--input-bg); border: 1px solid var(--border-color);
+  border-radius: 10px; padding: 11px 12px; display: flex; flex-direction: column; gap: 7px;
+}
+.phone-lookup-row { display: flex; gap: 6px; align-items: center; }
+.phone-lookup-row input { flex: 1; padding: 8px 10px; font-size: 13px; }
+.phone-lookup-clear {
+  background: transparent; border: 1px solid var(--border-color); color: var(--label-color);
+  border-radius: 8px; width: 34px; height: 34px; cursor: pointer; font-size: 13px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: 0.2s;
+}
+.phone-lookup-clear:hover { border-color: var(--accent-color); color: var(--accent-color); }
+.phone-lookup-result {
+  display: none; font-size: 12px; line-height: 1.5; color: var(--text-color);
+  padding: 8px 10px; border-radius: 8px; background: var(--panel-bg);
+  border-left: 3px solid var(--accent-color);
+}
+.mnp-old { text-decoration: line-through; opacity: 0.65; }
+.mnp-badge {
+  display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 4px;
+  font-size: 10px; font-weight: 700; background: rgba(255, 152, 0, 0.18); color: #ff9800;
+}
+
 /* КНОПКА СООБЩЕНИЙ СПРАВА СВЕРХУ + ШТОРКА */
 #msg-fab-btn {
   position: fixed; top: 14px; right: 14px; z-index: 99990;
@@ -462,6 +486,14 @@ body.theme-light .operator-info-text { color: #1976d2; }
 
   <!-- ВКЛАДКА 2: ПРОБИВ АДРЕСА -->
   <div id="tab-address" class="tab-content">
+    <div class="phone-lookup-box">
+      <label>Проверка номера (регион и оператор):</label>
+      <div class="phone-lookup-row">
+        <input type="text" id="addr-phone-input" placeholder="+79151609525" oninput="checkAddrPhone(this)">
+        <button class="phone-lookup-clear" onclick="clearAddrPhone()" title="Очистить">✕</button>
+      </div>
+      <div id="addr-phone-result" class="phone-lookup-result"></div>
+    </div>
     <div id="addr-lock-block" class="access-card">
       <div class="access-card-icon" id="addr-lock-icon">🔒</div>
       <div class="access-card-text" id="addr-lock-text">Для доступа к пробиву адреса отправьте заявку администратору.</div>
@@ -487,13 +519,15 @@ body.theme-light .operator-info-text { color: #1976d2; }
 
 <script>
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwk0QWQ521aIEdXfNE50LNFjIkBCLkLdfjJuBUUetQmeSKJsIUd1A6tvstwuU4rShqifg/exec";
-const APP_VERSION = "2.2";
+const APP_VERSION = "2.3";
 const SITE_ICON_URL = "https://cdn-icons-png.flaticon.com/128/17433/17433502.png";
 
 let dmfSelection = '';
 let isRussianGood = true;
 let activeAnimation = null;
 let operatorTimeout = null;
+let addrPhoneTimeout = null;
+let addrPhoneReqSeq = 0;
 let userId = "";
 let userStage = "";
 let accessStatus = "none";
@@ -1165,6 +1199,66 @@ async function analyzeReportAddress() {
 }
 
 // --- ПРОВЕРКА ОПЕРАТОРА ТЕЛЕФОНА ---
+function escHtmlUi(s) {
+  return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function clearAddrPhone() {
+  clearTimeout(addrPhoneTimeout);
+  addrPhoneReqSeq++;
+  const inp = document.getElementById('addr-phone-input');
+  const box = document.getElementById('addr-phone-result');
+  if (inp) inp.value = '';
+  if (box) { box.innerHTML = ''; box.style.display = 'none'; }
+}
+
+function checkAddrPhone(inputEl) {
+  const digits = String(inputEl.value || '').replace(/\D/g, '');
+  const box = document.getElementById('addr-phone-result');
+  clearTimeout(addrPhoneTimeout);
+
+  if (digits.length < 10 || (digits.length === 10 && (digits.startsWith('7') || digits.startsWith('8')))) {
+    box.innerHTML = '';
+    box.style.display = 'none';
+    return;
+  }
+
+  const reqId = ++addrPhoneReqSeq;
+  addrPhoneTimeout = setTimeout(async () => {
+    box.style.display = 'block';
+    box.innerHTML = '⏳ Проверяем регион и оператора...';
+    try {
+      const response = await fetch(GOOGLE_SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({ phone: digits })
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const data = await response.json();
+      if (reqId !== addrPhoneReqSeq) return;
+
+      if (data.operator && data.operator !== "Не найдено") {
+        const reg = escHtmlUi(data.region || 'Регион неизвестен');
+        const curOp = escHtmlUi(data.operator);
+        let opHtml = '';
+        if (data.old_operator) {
+          const oldOp = escHtmlUi(data.old_operator);
+          opHtml = `🔄 Оператор: <span class="mnp-old">${oldOp}</span> ➔ <b>${curOp}</b><span class="mnp-badge">перенос</span>`;
+        } else if (data.mnp_checked) {
+          opHtml = `✅ Оператор: <b>${curOp}</b> (переноса не было)`;
+        } else {
+          opHtml = `ℹ️ Оператор: <b>${curOp}</b> (без проверки MNP)`;
+        }
+        box.innerHTML = `<div>📍 Регион: <b>${reg}</b></div><div>${opHtml}</div>`;
+      } else {
+        box.innerHTML = '❌ Номер не найден в базе';
+      }
+    } catch (err) {
+      if (reqId !== addrPhoneReqSeq) return;
+      box.innerHTML = '❌ Ошибка сети при проверке номера';
+    }
+  }, 450);
+}
+
 async function detectOperator(inputEl) {
   let phone = inputEl.value.replace(/\D/g, '');
   const infoText = document.getElementById('operator_info_text');
@@ -1190,7 +1284,7 @@ async function detectOperator(inputEl) {
         let currentOp = data.operator;
         let region = data.region || 'Регион неизвестен';
         if (data.old_operator) {
-          infoText.innerHTML = `📍 ${region} | 🔄 Перенесен: <b>${data.old_operator} ➔ ${currentOp}</b>`;
+          infoText.innerHTML = `📍 ${escHtmlUi(region)} | 🔄 Перенесен: <span class="mnp-old">${escHtmlUi(data.old_operator)}</span> ➔ <b>${escHtmlUi(currentOp)}</b>`;
         } else if (data.mnp_checked) {
           infoText.innerHTML = `📍 ${region} | ✅ Не перенесен (${currentOp})`;
         } else {
