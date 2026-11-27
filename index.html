@@ -519,7 +519,7 @@ body.theme-light .operator-info-text { color: #1976d2; }
 
 <script>
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwk0QWQ521aIEdXfNE50LNFjIkBCLkLdfjJuBUUetQmeSKJsIUd1A6tvstwuU4rShqifg/exec";
-const APP_VERSION = "2.3";
+const APP_VERSION = "2.4";
 const SITE_ICON_URL = "https://cdn-icons-png.flaticon.com/128/17433/17433502.png";
 
 let dmfSelection = '';
@@ -1243,10 +1243,8 @@ function checkAddrPhone(inputEl) {
         if (data.old_operator) {
           const oldOp = escHtmlUi(data.old_operator);
           opHtml = `🔄 Оператор: <span class="mnp-old">${oldOp}</span> ➔ <b>${curOp}</b><span class="mnp-badge">перенос</span>`;
-        } else if (data.mnp_checked) {
-          opHtml = `✅ Оператор: <b>${curOp}</b> (переноса не было)`;
         } else {
-          opHtml = `ℹ️ Оператор: <b>${curOp}</b> (без проверки MNP)`;
+          opHtml = `📱 Оператор: <b>${curOp}</b>`;
         }
         box.innerHTML = `<div>📍 Регион: <b>${reg}</b></div><div>${opHtml}</div>`;
       } else {
@@ -1284,11 +1282,9 @@ async function detectOperator(inputEl) {
         let currentOp = data.operator;
         let region = data.region || 'Регион неизвестен';
         if (data.old_operator) {
-          infoText.innerHTML = `📍 ${escHtmlUi(region)} | 🔄 Перенесен: <span class="mnp-old">${escHtmlUi(data.old_operator)}</span> ➔ <b>${escHtmlUi(currentOp)}</b>`;
-        } else if (data.mnp_checked) {
-          infoText.innerHTML = `📍 ${region} | ✅ Не перенесен (${currentOp})`;
+          infoText.innerHTML = `📍 ${escHtmlUi(region)} | 🔄 <span class="mnp-old">${escHtmlUi(data.old_operator)}</span> ➔ <b>${escHtmlUi(currentOp)}</b>`;
         } else {
-          infoText.innerHTML = `📍 ${region} | ℹ️ ${currentOp} (без проверки MNP)`;
+          infoText.innerHTML = `📍 ${escHtmlUi(region)} | 📱 <b>${escHtmlUi(currentOp)}</b>`;
         }
         customOpInput.value = currentOp;
         removeError(customOpInput);
