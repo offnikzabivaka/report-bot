@@ -224,13 +224,57 @@ body.theme-light .operator-info-text { color: #1976d2; }
   background: var(--input-bg); border: 1px solid var(--border-color);
   border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
 }
-.msg-item-time { font-size: 10px; color: var(--label-color); align-self: flex-end; }
 .msg-item-text { font-size: 13px; color: var(--text-color); line-height: 1.4; white-space: pre-wrap; word-break: break-word; }
 .msg-item-img {
   width: 100%; max-height: 190px; object-fit: contain; border-radius: 8px;
   cursor: pointer; background: rgba(0,0,0,0.2);
 }
+.msg-item-footer {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 2px;
+}
+.msg-reactions {
+  display: flex; flex-wrap: wrap; gap: 4px; align-items: center; flex: 1;
+}
+.msg-react-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 7px; border-radius: 999px; font-size: 12px; line-height: 1.3;
+  background: rgba(128, 128, 128, 0.14); border: 1px solid var(--border-color);
+  color: var(--text-color); cursor: pointer; user-select: none;
+  transition: transform 0.12s, border-color 0.15s, background 0.15s;
+}
+.msg-react-pill:hover { transform: scale(1.06); border-color: var(--accent-color); }
+.msg-react-pill.mine {
+  border-color: var(--accent-color);
+  background: rgba(58, 211, 133, 0.22);
+  background: color-mix(in srgb, var(--accent-color) 20%, transparent);
+  color: var(--accent-color); font-weight: 700;
+}
+.msg-react-count { font-size: 11px; }
+.msg-react-add {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 22px; border-radius: 999px; font-size: 13px;
+  background: transparent; border: 1px dashed var(--border-color);
+  color: var(--label-color); cursor: pointer; padding: 0; transition: 0.15s;
+}
+.msg-react-add:hover { border-color: var(--accent-color); color: var(--accent-color); border-style: solid; }
+.msg-item-time { font-size: 10px; color: var(--label-color); flex-shrink: 0; padding-bottom: 2px; }
 .msg-empty { text-align: center; font-size: 12px; color: var(--label-color); padding: 18px 8px; }
+#msg-react-popover {
+  position: fixed; z-index: 99995; display: none; align-items: center; gap: 3px;
+  padding: 5px 8px; border-radius: 999px; background: var(--panel-bg);
+  border: 1px solid var(--accent-color); box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+  animation: reactPopIn 0.14s ease-out;
+}
+@keyframes reactPopIn {
+  from { opacity: 0; transform: scale(0.9) translateY(4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.msg-react-opt {
+  background: transparent; border: none; font-size: 18px; line-height: 1;
+  padding: 4px 5px; border-radius: 50%; cursor: pointer; transition: transform 0.12s, background 0.12s;
+}
+.msg-react-opt:hover { transform: scale(1.28); background: rgba(255,255,255,0.1); }
+.msg-react-opt.mine { background: color-mix(in srgb, var(--accent-color) 25%, transparent); }
 
 /* КОМПАКТНЫЙ ВИДЖЕТ ОПРОСА СНИЗУ СЛЕВА */
 #poll-widget {
@@ -322,6 +366,9 @@ body.theme-light .operator-info-text { color: #1976d2; }
     <div class="msg-empty">Сообщений пока нет</div>
   </div>
 </div>
+
+<!-- ВСПЛЫВАЮЩАЯ ПАНЕЛЬ РЕАКЦИЙ -->
+<div id="msg-react-popover"></div>
 
 <!-- ВИДЖЕТ ОПРОСА СНИЗУ СЛЕВА -->
 <div id="poll-widget">
@@ -519,7 +566,7 @@ body.theme-light .operator-info-text { color: #1976d2; }
 
 <script>
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwk0QWQ521aIEdXfNE50LNFjIkBCLkLdfjJuBUUetQmeSKJsIUd1A6tvstwuU4rShqifg/exec";
-const APP_VERSION = "2.4";
+const APP_VERSION = "2.5";
 const SITE_ICON_URL = "https://cdn-icons-png.flaticon.com/128/17433/17433502.png";
 
 let dmfSelection = '';
@@ -534,8 +581,13 @@ let accessStatus = "none";
 let heartbeatTimer = null;
 let pendingPollTimer = null;
 
+const REACTION_EMOJIS = ["👍", "❤️", "🔥", "😂", "🤝", "👀", "👎"];
 let siteMessages = [];
+let lastMsgRenderSig = "";
 let isMsgDrawerOpen = false;
+let activeReactMsgId = "";
+let inFlightReactions = 0;
+let reactionReqSeq = 0;
 let shownPollId = "";
 let notifyGateTimer = null;
 
@@ -551,10 +603,16 @@ window.onload = function() {
 };
 
 document.addEventListener('click', function(e) {
+  const popover = document.getElementById('msg-react-popover');
+  if (popover && popover.style.display === 'flex') {
+    if (!popover.contains(e.target) && !e.target.closest('.msg-react-add')) {
+      closeReactPopover();
+    }
+  }
   if (!isMsgDrawerOpen) return;
   const drawer = document.getElementById('msg-drawer');
   const fab = document.getElementById('msg-fab-btn');
-  if (!drawer.contains(e.target) && !fab.contains(e.target)) {
+  if (!drawer.contains(e.target) && !fab.contains(e.target) && !(popover && popover.contains(e.target))) {
     toggleMsgDrawer(false);
   }
 });
@@ -766,12 +824,127 @@ function saveStoredIdSet(key, setObj) {
   localStorage.setItem(key, JSON.stringify(arr));
 }
 
+function scrollMsgDrawerToBottom() {
+  const listEl = document.getElementById('msg-drawer-list');
+  if (!listEl) return;
+  listEl.scrollTop = listEl.scrollHeight;
+  requestAnimationFrame(() => { listEl.scrollTop = listEl.scrollHeight; });
+}
+
+function closeReactPopover() {
+  const pop = document.getElementById('msg-react-popover');
+  if (pop) pop.style.display = 'none';
+  activeReactMsgId = "";
+}
+
+function openReactPopover(msgId, btnEl) {
+  const pop = document.getElementById('msg-react-popover');
+  if (!pop) return;
+  if (activeReactMsgId === msgId && pop.style.display === 'flex') {
+    closeReactPopover();
+    return;
+  }
+  activeReactMsgId = msgId;
+  const msg = siteMessages.find(x => x.id === msgId);
+  const myEmoji = (msg && Array.isArray(msg.reactions))
+    ? ((msg.reactions.find(r => r.mine) || {}).emoji || "")
+    : "";
+
+  pop.innerHTML = "";
+  REACTION_EMOJIS.forEach(emo => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'msg-react-opt' + (emo === myEmoji ? ' mine' : '');
+    b.innerText = emo;
+    b.onclick = (ev) => {
+      ev.stopPropagation();
+      closeReactPopover();
+      toggleMsgReaction(msgId, emo);
+    };
+    pop.appendChild(b);
+  });
+
+  pop.style.display = 'flex';
+  const rect = btnEl.getBoundingClientRect();
+  const popW = pop.offsetWidth || 220;
+  const popH = pop.offsetHeight || 38;
+  let left = rect.left - 8;
+  if (left + popW > window.innerWidth - 10) left = window.innerWidth - popW - 10;
+  if (left < 10) left = 10;
+  let top = rect.top - popH - 6;
+  if (top < 10) top = rect.bottom + 6;
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+}
+
+function applyOptimisticReaction(msgId, emoji) {
+  const msg = siteMessages.find(x => x.id === msgId);
+  if (!msg) return;
+  if (!Array.isArray(msg.reactions)) msg.reactions = [];
+  const prevMine = msg.reactions.find(r => r.mine);
+  const same = prevMine && prevMine.emoji === emoji;
+
+  if (prevMine) {
+    prevMine.mine = false;
+    prevMine.count = Math.max(0, Number(prevMine.count || 1) - 1);
+    if (Array.isArray(prevMine.users) && userStage) {
+      const idxU = prevMine.users.indexOf(userStage);
+      if (idxU !== -1) prevMine.users.splice(idxU, 1);
+    }
+  }
+  if (!same) {
+    let target = msg.reactions.find(r => r.emoji === emoji);
+    if (target) {
+      target.mine = true;
+      target.count = Number(target.count || 0) + 1;
+      if (Array.isArray(target.users) && userStage && !target.users.includes(userStage)) {
+        target.users.push(userStage);
+      }
+    } else {
+      msg.reactions.push({ emoji: emoji, count: 1, mine: true, users: userStage ? [userStage] : [] });
+    }
+  }
+  msg.reactions = msg.reactions.filter(r => r.count > 0);
+  msg.reactions.sort((a, b) => b.count - a.count);
+}
+
+async function toggleMsgReaction(msgId, emoji) {
+  if (!userId) return;
+  applyOptimisticReaction(msgId, emoji);
+  renderMsgDrawer(false, true);
+
+  inFlightReactions++;
+  const seq = ++reactionReqSeq;
+  try {
+    const res = await fetch(GOOGLE_SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "toggle_reaction",
+        userId: userId,
+        stage: userStage,
+        msgId: msgId,
+        emoji: emoji
+      })
+    });
+    const data = await res.json();
+    if (seq === reactionReqSeq && data.status === "ok" && Array.isArray(data.messages)) {
+      siteMessages = data.messages.slice().sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
+      renderMsgDrawer(false, true);
+    }
+  } catch (e) {
+  } finally {
+    inFlightReactions = Math.max(0, inFlightReactions - 1);
+  }
+}
+
 function toggleMsgDrawer(forceState) {
   const drawer = document.getElementById('msg-drawer');
   isMsgDrawerOpen = (typeof forceState === "boolean") ? forceState : !isMsgDrawerOpen;
   drawer.classList.toggle('open', isMsgDrawerOpen);
+  closeReactPopover();
   if (isMsgDrawerOpen) {
     markAllMessagesRead();
+    scrollMsgDrawerToBottom();
   }
 }
 
@@ -795,9 +968,20 @@ function updateMsgBadge() {
   }
 }
 
-function renderMsgDrawer() {
+function renderMsgDrawer(scrollToBottom, forceRender) {
   const listEl = document.getElementById('msg-drawer-list');
+  if (!listEl) return;
+  const sig = JSON.stringify(siteMessages.map(m => [m.id, m.text, m.time, !!m.image, m.reactions || []]));
+  if (!forceRender && sig === lastMsgRenderSig) {
+    if (scrollToBottom) scrollMsgDrawerToBottom();
+    return;
+  }
+  const prevScrollTop = listEl.scrollTop;
+  const wasNearBottom = (listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight) < 35;
+  lastMsgRenderSig = sig;
   listEl.innerHTML = "";
+  listEl.onscroll = closeReactPopover;
+
   if (!siteMessages || siteMessages.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'msg-empty';
@@ -805,6 +989,7 @@ function renderMsgDrawer() {
     listEl.appendChild(empty);
     return;
   }
+
   siteMessages.forEach(m => {
     const item = document.createElement('div');
     item.className = 'msg-item';
@@ -814,6 +999,9 @@ function renderMsgDrawer() {
       img.className = 'msg-item-img';
       img.src = m.image;
       img.onclick = () => openLightbox(m.image);
+      img.onload = () => {
+        if (isMsgDrawerOpen && (scrollToBottom || wasNearBottom)) scrollMsgDrawerToBottom();
+      };
       item.appendChild(img);
     }
     if (m.text) {
@@ -822,29 +1010,80 @@ function renderMsgDrawer() {
       txt.innerText = m.text;
       item.appendChild(txt);
     }
+
+    const footer = document.createElement('div');
+    footer.className = 'msg-item-footer';
+
+    const reactBar = document.createElement('div');
+    reactBar.className = 'msg-reactions';
+
+    const reacts = Array.isArray(m.reactions) ? m.reactions : [];
+    reacts.forEach(r => {
+      if (!r || !r.emoji || !r.count) return;
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = 'msg-react-pill' + (r.mine ? ' mine' : '');
+      if (Array.isArray(r.users) && r.users.length > 0) {
+        pill.title = r.users.join(', ');
+      }
+      pill.innerHTML = `<span>${escHtmlUi(r.emoji)}</span><span class="msg-react-count">${Number(r.count)}</span>`;
+      pill.onclick = (ev) => {
+        ev.stopPropagation();
+        closeReactPopover();
+        toggleMsgReaction(m.id, r.emoji);
+      };
+      reactBar.appendChild(pill);
+    });
+
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'msg-react-add';
+    addBtn.title = 'Поставить реакцию';
+    addBtn.innerText = '☺';
+    addBtn.onclick = (ev) => {
+      ev.stopPropagation();
+      openReactPopover(m.id, addBtn);
+    };
+    reactBar.appendChild(addBtn);
+
+    footer.appendChild(reactBar);
+
     if (m.time) {
       const tm = document.createElement('div');
       tm.className = 'msg-item-time';
       tm.innerText = m.time;
-      item.appendChild(tm);
+      footer.appendChild(tm);
     }
+
+    item.appendChild(footer);
     listEl.appendChild(item);
   });
+
+  if (scrollToBottom || (isMsgDrawerOpen && wasNearBottom)) {
+    scrollMsgDrawerToBottom();
+  } else {
+    listEl.scrollTop = prevScrollTop;
+  }
 }
 
 function handleIncomingMessages(msgs) {
-  siteMessages = Array.isArray(msgs) ? msgs : [];
+  const sorted = (Array.isArray(msgs) ? msgs.slice() : []).sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
   const notifiedSet = getStoredIdSet('notified_msg_ids');
-  const newOnes = siteMessages.filter(m => !notifiedSet.has(m.id));
+  const newOnes = sorted.filter(m => !notifiedSet.has(m.id));
+
+  if (inFlightReactions > 0 && newOnes.length === 0) return;
+
+  siteMessages = sorted;
 
   if (newOnes.length > 0) {
     newOnes.forEach(m => notifiedSet.add(m.id));
     saveStoredIdSet('notified_msg_ids', notifiedSet);
+    const latest = newOnes[newOnes.length - 1];
     playNotifySound();
-    showDesktopNotification("💬 Новое сообщение на сайте", newOnes[0].text || "Новое изображение");
+    showDesktopNotification("💬 Новое сообщение на сайте", latest.text || "Новое изображение");
   }
 
-  renderMsgDrawer();
+  renderMsgDrawer(newOnes.length > 0, false);
   if (isMsgDrawerOpen) {
     markAllMessagesRead();
   } else {
