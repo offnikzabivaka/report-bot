@@ -31,6 +31,133 @@ body.theme-sakura { --bg-color: #fff0f2; --panel-bg: rgba(255, 235, 238, 0.96); 
 body.theme-dark { --bg-color: #121212; --panel-bg: #1e1e1e; --text-color: #e0e0e0; --accent-color: #bb86fc; --border-color: #444; --input-bg: #2d2d2d; --input-text: #fff; }
 body.theme-light { --bg-color: #f5f5f5; --panel-bg: #ffffff; --text-color: #333333; --accent-color: #1976d2; --border-color: #cccccc; --input-bg: #f0f0f0; --input-text: #333333; }
 
+body.theme-gta6 {
+  --bg-color: #0b0518; --panel-bg: rgba(20, 10, 38, 0.86); --text-color: #fff6fc;
+  --accent-color: #00f0ff; --border-color: rgba(255, 42, 133, 0.45); --input-bg: rgba(10, 5, 22, 0.88);
+  --input-text: #ffffff; --label-color: #ff94c8;
+}
+#gta6-bg {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: none; overflow: hidden;
+  background: linear-gradient(180deg, #090314 0%, #240942 28%, #6d155b 52%, #d43678 68%, #ff7b54 81%, #1a0b2e 82%, #090414 100%);
+}
+#gta6-bg svg { width: 100%; height: 100%; display: block; }
+@keyframes palmSwayL {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(2deg); }
+}
+@keyframes palmSwayR {
+  0%, 100% { transform: rotate(1.5deg); }
+  50% { transform: rotate(-2deg); }
+}
+.gta6-palm-l { transform-origin: 8% 100%; animation: palmSwayL 7s ease-in-out infinite; }
+.gta6-palm-r { transform-origin: 92% 100%; animation: palmSwayR 8s ease-in-out infinite; }
+
+#gta6-banner {
+  display: none; width: 100%; border-radius: 12px; overflow: hidden;
+  border: 1px solid rgba(0, 240, 255, 0.45);
+  box-shadow: 0 6px 22px rgba(255, 42, 133, 0.35), inset 0 0 18px rgba(0, 240, 255, 0.2);
+  margin-bottom: -2px;
+}
+body.theme-gta6 #gta6-banner { display: block; }
+#gta6-banner svg { width: 100%; height: auto; display: block; }
+
+body.theme-gta6 .main-panel {
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 42, 133, 0.5);
+  box-shadow: 0 12px 40px rgba(255, 42, 133, 0.28), 0 0 70px rgba(0, 240, 255, 0.14);
+}
+body.theme-gta6 h3 {
+  background: linear-gradient(90deg, #ff4da6 0%, #ff9a5a 55%, #ffd166 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  font-size: 13px; letter-spacing: 1.1px; margin-top: 5px;
+  filter: drop-shadow(0 0 8px rgba(255, 42, 133, 0.35));
+}
+body.theme-gta6 label {
+  font-size: 10px; color: var(--label-color); text-transform: uppercase;
+  letter-spacing: 1px; font-weight: 700; margin-bottom: -2px;
+}
+body.theme-gta6 .theme-selector {
+  background: rgba(8, 3, 18, 0.65); border: 1px solid rgba(0, 240, 255, 0.22);
+}
+body.theme-gta6 .theme-btn:hover {
+  background: linear-gradient(135deg, #ff2a85, #00f0ff); color: #090314; border-color: #00f0ff;
+}
+body.theme-gta6 input[type="text"]:focus,
+body.theme-gta6 input[type="password"]:focus,
+body.theme-gta6 select:focus,
+body.theme-gta6 textarea:focus,
+body.theme-gta6 .nick-input-container:focus-within {
+  border-color: #00f0ff;
+  box-shadow: 0 0 0 1px #00f0ff, 0 0 14px rgba(0, 240, 255, 0.28);
+}
+body.theme-gta6 .nick-prefix {
+  color: #ff4da6; text-shadow: 0 0 10px rgba(255, 77, 166, 0.45);
+}
+body.theme-gta6 .tab-btn.active {
+  background: linear-gradient(135deg, #ff2a85 0%, #ff7b54 100%);
+  color: #ffffff; border-color: #ff7b54;
+  box-shadow: 0 4px 16px rgba(255, 42, 133, 0.45);
+}
+body.theme-gta6 .dmf-btn.active.plus {
+  background: rgba(0, 240, 255, 0.16); border-color: #00f0ff; color: #00f0ff;
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.22);
+}
+body.theme-gta6 .dmf-btn.active.minus {
+  background: rgba(255, 42, 133, 0.22); border-color: #ff2a85; color: #ff85bc;
+}
+body.theme-gta6 .toggle-btn.active.good {
+  background: rgba(0, 240, 255, 0.18); color: #00f0ff;
+  box-shadow: inset 0 0 8px rgba(0, 240, 255, 0.2);
+}
+body.theme-gta6 .toggle-btn.active.bad {
+  background: rgba(255, 42, 133, 0.24); color: #ff85bc;
+}
+body.theme-gta6 .fast-btn:hover {
+  border-color: #ff4da6; color: #ffd166;
+}
+body.theme-gta6 .btn-small-copy.basis {
+  background: rgba(0, 240, 255, 0.14); color: #00f0ff;
+  border: 1px solid rgba(0, 240, 255, 0.55);
+}
+body.theme-gta6 .btn-small-copy.basis:hover {
+  background: rgba(0, 240, 255, 0.25); box-shadow: 0 0 14px rgba(0, 240, 255, 0.3);
+}
+body.theme-gta6 .btn-small-copy.part2 {
+  background: rgba(255, 42, 133, 0.16); color: #ffb3d6;
+  border: 1px solid rgba(255, 42, 133, 0.55);
+}
+body.theme-gta6 .btn-small-copy.part2:hover {
+  background: rgba(255, 42, 133, 0.28); box-shadow: 0 0 14px rgba(255, 42, 133, 0.3);
+}
+body.theme-gta6 .btn-full {
+  background: linear-gradient(135deg, #ff2a85 0%, #ff7b54 55%, #ffd166 100%);
+  color: #12051f; font-size: 14px; letter-spacing: 0.4px;
+  box-shadow: 0 5px 22px rgba(255, 42, 133, 0.45);
+}
+body.theme-gta6 .btn-full:hover {
+  filter: brightness(1.07); transform: translateY(-1px);
+}
+body.theme-gta6 .btn-clear {
+  background: rgba(10, 5, 22, 0.6); border: 1px solid rgba(255, 42, 133, 0.45); color: #ff6ba8;
+}
+body.theme-gta6 .btn-clear:hover {
+  background: rgba(255, 42, 133, 0.16);
+}
+body.theme-gta6 .operator-info-text {
+  color: #00f0ff; text-shadow: 0 0 8px rgba(0, 240, 255, 0.3);
+}
+body.theme-gta6 #msg-fab-btn {
+  background: linear-gradient(135deg, #1b0c33, #361047);
+  border-color: #ff2a85;
+  box-shadow: 0 4px 20px rgba(255, 42, 133, 0.45), 0 0 14px rgba(0, 240, 255, 0.3);
+}
+body.theme-gta6 #msg-drawer,
+body.theme-gta6 #poll-widget {
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-color: #ff2a85;
+  box-shadow: 0 12px 34px rgba(255, 42, 133, 0.32);
+}
+
 .main-panel {
   width: 100%; max-width: 440px; background: var(--panel-bg);
   padding: 20px; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,0.4);
@@ -337,7 +464,7 @@ body.theme-light .operator-info-text { color: #1976d2; }
 #img-lightbox img { max-width: 95vw; max-height: 92vh; border-radius: 10px; box-shadow: 0 8px 30px rgba(0,0,0,0.7); }
 </style>
 </head>
-<body class="theme-crm">
+<body class="theme-gta6">
 
 <!-- БЛОКИРОВКА САЙТА ДО РАЗРЕШЕНИЯ УВЕДОМЛЕНИЙ -->
 <div id="notify-gate-modal">
@@ -405,15 +532,208 @@ body.theme-light .operator-info-text { color: #1976d2; }
 <div id="bg-container">
   <div class="bg-gif" id="money-bg"></div>
   <canvas id="canvas-sakura"></canvas>
+  <div id="gta6-bg">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="vcSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#080214"/>
+          <stop offset="26%" stop-color="#220840"/>
+          <stop offset="50%" stop-color="#6b145a"/>
+          <stop offset="68%" stop-color="#d83579"/>
+          <stop offset="81%" stop-color="#ff8552"/>
+          <stop offset="82%" stop-color="#19082e"/>
+          <stop offset="100%" stop-color="#070312"/>
+        </linearGradient>
+        <linearGradient id="vcSun" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fff07c"/>
+          <stop offset="45%" stop-color="#ff9a44"/>
+          <stop offset="100%" stop-color="#ff2a85"/>
+        </linearGradient>
+        <linearGradient id="vcWater" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#381054"/>
+          <stop offset="35%" stop-color="#180830"/>
+          <stop offset="100%" stop-color="#060210"/>
+        </linearGradient>
+        <radialGradient id="vcSunGlow" cx="50%" cy="72%" r="42%">
+          <stop offset="0%" stop-color="#ff6b9d" stop-opacity="0.55"/>
+          <stop offset="50%" stop-color="#ff2a85" stop-opacity="0.18"/>
+          <stop offset="100%" stop-color="#090314" stop-opacity="0"/>
+        </radialGradient>
+        <clipPath id="sunClip">
+          <circle cx="800" cy="640" r="195"/>
+        </clipPath>
+      </defs>
+
+      <!-- Sky & Sun Glow -->
+      <rect width="1600" height="900" fill="url(#vcSky)"/>
+      <rect width="1600" height="900" fill="url(#vcSunGlow)"/>
+
+      <!-- Retro Striped Vice City Sun -->
+      <g clip-path="url(#sunClip)">
+        <rect x="600" y="440" width="400" height="400" fill="url(#vcSun)"/>
+        <rect x="600" y="618" width="400" height="6" fill="#8b1d63" opacity="0.65"/>
+        <rect x="600" y="636" width="400" height="8" fill="#7a1858" opacity="0.72"/>
+        <rect x="600" y="656" width="400" height="10" fill="#68134d" opacity="0.8"/>
+        <rect x="600" y="678" width="400" height="13" fill="#540e40" opacity="0.86"/>
+        <rect x="600" y="703" width="400" height="16" fill="#410933" opacity="0.92"/>
+      </g>
+
+      <!-- Ocean & Sun Reflection -->
+      <rect x="0" y="732" width="1600" height="168" fill="url(#vcWater)"/>
+      <ellipse cx="800" cy="744" rx="230" ry="10" fill="#ff9e64" opacity="0.48"/>
+      <ellipse cx="800" cy="764" rx="185" ry="7" fill="#ff4da6" opacity="0.38"/>
+      <ellipse cx="800" cy="788" rx="140" ry="5" fill="#00f0ff" opacity="0.22"/>
+      <ellipse cx="800" cy="816" rx="95" ry="4" fill="#ff2a85" opacity="0.25"/>
+
+      <!-- Vice City Downtown & Ocean Drive Skyline -->
+      <g fill="#0c051c">
+        <rect x="190" y="645" width="46" height="90"/>
+        <rect x="245" y="610" width="58" height="125"/>
+        <rect x="266" y="582" width="14" height="28"/>
+        <rect x="315" y="655" width="68" height="80"/>
+        <rect x="395" y="592" width="52" height="143"/>
+        <polygon points="395,592 421,568 447,592"/>
+        <rect x="458" y="632" width="76" height="103"/>
+        <rect x="546" y="660" width="62" height="75"/>
+        <rect x="985" y="652" width="64" height="83"/>
+        <rect x="1062" y="602" width="55" height="133"/>
+        <rect x="1084" y="566" width="8" height="36"/>
+        <rect x="1128" y="638" width="72" height="97"/>
+        <rect x="1212" y="584" width="60" height="151"/>
+        <rect x="1224" y="568" width="36" height="16"/>
+        <rect x="1285" y="625" width="78" height="110"/>
+        <rect x="1374" y="658" width="56" height="77"/>
+      </g>
+
+      <!-- Neon Building Accents & Windows -->
+      <g opacity="0.85">
+        <rect x="245" y="610" width="58" height="3" fill="#00f0ff"/>
+        <rect x="395" y="592" width="52" height="3" fill="#ff2a85"/>
+        <rect x="458" y="632" width="76" height="3" fill="#00f0ff"/>
+        <rect x="1062" y="602" width="55" height="3" fill="#ff2a85"/>
+        <rect x="1212" y="584" width="60" height="3" fill="#00f0ff"/>
+        <rect x="1285" y="625" width="78" height="3" fill="#ff2a85"/>
+        <rect x="256" y="625" width="5" height="9" fill="#00f0ff"/>
+        <rect x="272" y="642" width="5" height="9" fill="#ffd166"/>
+        <rect x="285" y="625" width="5" height="9" fill="#00f0ff"/>
+        <rect x="408" y="610" width="5" height="11" fill="#ff4da6"/>
+        <rect x="426" y="630" width="5" height="11" fill="#00f0ff"/>
+        <rect x="412" y="655" width="5" height="11" fill="#ffd166"/>
+        <rect x="1075" y="622" width="5" height="10" fill="#00f0ff"/>
+        <rect x="1094" y="645" width="5" height="10" fill="#ff4da6"/>
+        <rect x="1226" y="604" width="6" height="11" fill="#ffd166"/>
+        <rect x="1248" y="626" width="6" height="11" fill="#00f0ff"/>
+        <rect x="1232" y="652" width="6" height="11" fill="#ff4da6"/>
+      </g>
+
+      <!-- Ocean Drive Promenade Strip -->
+      <rect x="0" y="730" width="1600" height="4" fill="#ff2a85" opacity="0.65"/>
+
+      <!-- Left Palm Trees Silhouette -->
+      <g class="gta6-palm-l" fill="#070211">
+        <path d="M 85 900 Q 115 640 165 430 L 180 432 Q 134 645 112 900 Z"/>
+        <path d="M 168 432 Q 95 395 25 445 Q 98 422 165 442 Z"/>
+        <path d="M 170 430 Q 115 355 45 365 Q 116 378 166 436 Z"/>
+        <path d="M 173 428 Q 168 340 125 305 Q 158 355 170 432 Z"/>
+        <path d="M 175 430 Q 235 350 295 368 Q 232 375 175 436 Z"/>
+        <path d="M 176 434 Q 255 405 315 455 Q 248 428 175 442 Z"/>
+        <path d="M 172 438 Q 220 475 245 530 Q 210 482 169 444 Z"/>
+        <path d="M 166 438 Q 115 478 88 532 Q 124 484 170 444 Z"/>
+        <circle cx="166" cy="442" r="7"/>
+        <circle cx="177" cy="443" r="6"/>
+      </g>
+
+      <!-- Right Palm Trees Silhouette -->
+      <g class="gta6-palm-r" fill="#070211">
+        <path d="M 1515 900 Q 1480 620 1425 405 L 1410 407 Q 1460 625 1488 900 Z"/>
+        <path d="M 1420 407 Q 1345 375 1275 425 Q 1348 400 1418 416 Z"/>
+        <path d="M 1418 404 Q 1365 330 1295 342 Q 1366 355 1416 410 Z"/>
+        <path d="M 1415 402 Q 1422 315 1465 280 Q 1432 330 1418 406 Z"/>
+        <path d="M 1413 404 Q 1475 330 1545 348 Q 1478 355 1415 410 Z"/>
+        <path d="M 1412 408 Q 1495 385 1565 435 Q 1490 408 1415 416 Z"/>
+        <path d="M 1416 412 Q 1365 455 1338 512 Q 1375 462 1420 418 Z"/>
+        <path d="M 1422 412 Q 1472 455 1498 510 Q 1462 462 1418 418 Z"/>
+        <circle cx="1414" cy="416" r="7"/>
+        <circle cx="1424" cy="417" r="6"/>
+      </g>
+    </svg>
+  </div>
+  <canvas id="canvas-gta6"></canvas>
 </div>
 
 <div class="main-panel">
   <div class="theme-selector">
+    <button class="theme-btn" onclick="changeTheme('gta6')">🌴 GTA 6</button>
     <button class="theme-btn" onclick="changeTheme('crm')">💼 CRM</button>
     <button class="theme-btn" onclick="changeTheme('money')">💰 Деньги</button>
     <button class="theme-btn" onclick="changeTheme('sakura')">🌸 Сакура</button>
     <button class="theme-btn" onclick="changeTheme('dark')">🌙 Темная</button>
     <button class="theme-btn" onclick="changeTheme('light')">☀️ Светлая</button>
+  </div>
+
+  <!-- БАННЕР В СТИЛЕ GTA VI / VICE CITY -->
+  <div id="gta6-banner">
+    <svg viewBox="0 0 800 175" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="bnBg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#14062b"/>
+          <stop offset="48%" stop-color="#4e1054"/>
+          <stop offset="100%" stop-color="#160a30"/>
+        </linearGradient>
+        <linearGradient id="viFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fff176"/>
+          <stop offset="48%" stop-color="#ff7b54"/>
+          <stop offset="100%" stop-color="#ff2a85"/>
+        </linearGradient>
+        <linearGradient id="neonLine" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#00f0ff"/>
+          <stop offset="50%" stop-color="#ff2a85"/>
+          <stop offset="100%" stop-color="#ffd166"/>
+        </linearGradient>
+      </defs>
+      <rect width="800" height="175" fill="url(#bnBg)"/>
+      <!-- Retro Sunset Circle -->
+      <circle cx="645" cy="92" r="64" fill="url(#viFill)" opacity="0.9"/>
+      <rect x="575" y="96" width="140" height="4" fill="#320b42"/>
+      <rect x="575" y="106" width="140" height="5" fill="#320b42"/>
+      <rect x="575" y="118" width="140" height="6" fill="#320b42"/>
+      <rect x="575" y="131" width="140" height="8" fill="#320b42"/>
+      <!-- Skyline & Palms on Banner -->
+      <g fill="#0b031a">
+        <rect x="520" y="95" width="22" height="55"/>
+        <rect x="546" y="76" width="26" height="74"/>
+        <rect x="576" y="102" width="30" height="48"/>
+        <rect x="695" y="84" width="28" height="66"/>
+        <rect x="728" y="98" width="34" height="52"/>
+        <!-- Palm -->
+        <path d="M 632 150 Q 642 105 656 66 L 662 67 Q 650 107 642 150 Z"/>
+        <path d="M 657 67 Q 625 54 600 72 Q 627 64 656 71 Z"/>
+        <path d="M 659 66 Q 642 40 618 44 Q 642 50 658 69 Z"/>
+        <path d="M 661 66 Q 684 42 708 48 Q 684 52 661 70 Z"/>
+        <path d="M 661 68 Q 692 60 714 78 Q 688 68 660 72 Z"/>
+      </g>
+      <!-- Neon Road / Horizon -->
+      <rect x="0" y="148" width="800" height="3" fill="url(#neonLine)"/>
+      <rect x="0" y="151" width="800" height="24" fill="#090214"/>
+      <!-- Sleek Sports Car Silhouette -->
+      <g transform="translate(535, 129)">
+        <path d="M 8 18 L 16 11 L 42 10 L 66 3 L 106 3 L 128 10 L 146 12 L 150 18 Z" fill="#090214" stroke="#00f0ff" stroke-width="1.5"/>
+        <circle cx="34" cy="18" r="6.5" fill="#090214" stroke="#ff2a85" stroke-width="2"/>
+        <circle cx="124" cy="18" r="6.5" fill="#090214" stroke="#ff2a85" stroke-width="2"/>
+        <rect x="143" y="12" width="6" height="3" fill="#ff2a85"/>
+        <rect x="9" y="12" width="6" height="3" fill="#00f0ff"/>
+      </g>
+      <!-- Giant VI Emblem -->
+      <g transform="translate(32, 24)">
+        <polygon points="10,10 38,10 64,92 90,10 118,10 78,114 50,114" fill="url(#viFill)" stroke="#00f0ff" stroke-width="2.5"/>
+        <rect x="128" y="10" width="26" height="104" fill="url(#viFill)" stroke="#00f0ff" stroke-width="2.5"/>
+      </g>
+      <!-- Vice City Typography -->
+      <text x="206" y="64" fill="#00f0ff" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="800" letter-spacing="4">LEONIDA • OCEAN DRIVE</text>
+      <text x="204" y="104" fill="#ffffff" font-family="'Segoe UI', Impact, Arial, sans-serif" font-size="36" font-weight="900" letter-spacing="2">VICE CITY</text>
+      <rect x="206" y="116" width="215" height="22" rx="5" fill="#ff2a85"/>
+      <text x="217" y="131" fill="#ffffff" font-family="'Segoe UI', Arial, sans-serif" font-size="11" font-weight="800" letter-spacing="2">REPORT TERMINAL VI</text>
+    </svg>
   </div>
 
   <!-- ПАНЕЛЬ ТЕКУЩЕГО СТЕЙДЖА -->
@@ -595,7 +915,11 @@ window.onload = function() {
   if (localStorage.getItem('saved_only_name')) {
     document.getElementById('username_custom').value = localStorage.getItem('saved_only_name');
   }
-  changeTheme(localStorage.getItem('saved_theme') || 'crm');
+  if (!localStorage.getItem('gta6_theme_init')) {
+    localStorage.setItem('gta6_theme_init', '1');
+    localStorage.setItem('saved_theme', 'gta6');
+  }
+  changeTheme(localStorage.getItem('saved_theme') || 'gta6');
   checkDocs();
   updateNotifyButton();
   initNotificationWatcher();
@@ -1707,8 +2031,112 @@ function changeTheme(themeName) {
   localStorage.setItem('saved_theme', themeName);
   document.getElementById('money-bg').style.display = (themeName === 'money') ? 'block' : 'none';
   document.getElementById('canvas-sakura').style.display = (themeName === 'sakura') ? 'block' : 'none';
+  const gtaBg = document.getElementById('gta6-bg');
+  const gtaCanvas = document.getElementById('canvas-gta6');
+  if (gtaBg) gtaBg.style.display = (themeName === 'gta6') ? 'block' : 'none';
+  if (gtaCanvas) gtaCanvas.style.display = (themeName === 'gta6') ? 'block' : 'none';
   if (activeAnimation) cancelAnimationFrame(activeAnimation);
   if (themeName === 'sakura') startSakura();
+  if (themeName === 'gta6') startGta6();
+}
+
+function startGta6() {
+  const canvas = document.getElementById('canvas-gta6');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const colors = ['rgba(0, 240, 255, ', 'rgba(255, 42, 133, ', 'rgba(255, 209, 102, '];
+  const motes = [];
+  for (let i = 0; i < 42; i++) {
+    motes.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 2.2 + 0.8,
+      vy: -(Math.random() * 0.45 + 0.15),
+      vx: (Math.random() - 0.5) * 0.35,
+      alpha: Math.random() * 0.55 + 0.25,
+      color: colors[i % colors.length]
+    });
+  }
+
+  const birds = [];
+  for (let b = 0; b < 5; b++) {
+    birds.push({
+      x: canvas.width * (0.25 + b * 0.12),
+      y: canvas.height * (0.34 + (b % 3) * 0.045),
+      vx: 0.35 + (b % 2) * 0.15,
+      wing: b * 1.3,
+      size: 6 + (b % 3) * 2
+    });
+  }
+
+  let chopperX = canvas.width * 0.18;
+  let tick = 0;
+
+  function draw() {
+    if (canvas.width !== window.innerWidth || canvas.height !== window.innerHeight) {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    tick += 0.04;
+
+    // Shimmering Vice City Ocean Ripples
+    const waterTop = canvas.height * 0.815;
+    for (let w = 0; w < 14; w++) {
+      const wy = waterTop + w * ((canvas.height - waterTop) / 14);
+      const waveW = (190 - w * 10) + Math.sin(tick + w) * 24;
+      const wx = canvas.width * 0.5 - waveW * 0.5 + Math.cos(tick * 0.7 + w) * 14;
+      ctx.fillStyle = (w % 2 === 0) ? 'rgba(255, 130, 90, 0.22)' : 'rgba(0, 240, 255, 0.14)';
+      ctx.fillRect(wx, wy, Math.max(20, waveW), 2);
+    }
+
+    // Gliding Birds Across Sunset
+    ctx.strokeStyle = 'rgba(14, 4, 28, 0.78)';
+    ctx.lineWidth = 1.8;
+    for (let i = 0; i < birds.length; i++) {
+      const bd = birds[i];
+      bd.x += bd.vx;
+      bd.wing += 0.09;
+      if (bd.x > canvas.width + 40) bd.x = -40;
+      const flap = Math.sin(bd.wing) * (bd.size * 0.55);
+      ctx.beginPath();
+      ctx.moveTo(bd.x - bd.size, bd.y + flap);
+      ctx.quadraticCurveTo(bd.x - bd.size * 0.4, bd.y - bd.size * 0.45, bd.x, bd.y);
+      ctx.quadraticCurveTo(bd.x + bd.size * 0.4, bd.y - bd.size * 0.45, bd.x + bd.size, bd.y + flap);
+      ctx.stroke();
+    }
+
+    // Distant Patrol Chopper Lights
+    chopperX += 0.55;
+    if (chopperX > canvas.width + 60) chopperX = -60;
+    const chopperY = canvas.height * 0.22 + Math.sin(tick * 0.5) * 4;
+    const strobe = Math.sin(tick * 3.2) > 0.3;
+    ctx.fillStyle = strobe ? 'rgba(255, 42, 133, 0.9)' : 'rgba(0, 240, 255, 0.85)';
+    ctx.beginPath();
+    ctx.arc(chopperX, chopperY, strobe ? 2.6 : 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Floating Neon Vice City Motes
+    for (let i = 0; i < motes.length; i++) {
+      const m = motes[i];
+      ctx.fillStyle = m.color + m.alpha + ')';
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+      m.y += m.vy;
+      m.x += m.vx + Math.sin(tick + i) * 0.15;
+      if (m.y < -10) {
+        m.y = canvas.height + 10;
+        m.x = Math.random() * canvas.width;
+      }
+    }
+
+    activeAnimation = requestAnimationFrame(draw);
+  }
+  draw();
 }
 
 function startSakura() {
