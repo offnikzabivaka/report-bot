@@ -467,6 +467,16 @@ body.theme-light .operator-info-text { color: #1976d2; }
   display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 4px;
   font-size: 10px; font-weight: 700; background: rgba(255, 152, 0, 0.18); color: #ff9800;
 }
+.phone-lookup-maint {
+  font-size: 12px; font-weight: 600; line-height: 1.4;
+  color: #ffb74d; background: rgba(255, 152, 0, 0.12);
+  border: 1px solid rgba(255, 152, 0, 0.35); border-radius: 8px;
+  padding: 9px 11px; text-align: center;
+}
+body.theme-light .phone-lookup-maint,
+body.theme-sakura .phone-lookup-maint {
+  color: #b45309; background: rgba(245, 158, 11, 0.14); border-color: rgba(217, 119, 6, 0.35);
+}
 
 /* КНОПКА СООБЩЕНИЙ СПРАВА СВЕРХУ + ШТОРКА */
 #msg-fab-btn {
@@ -831,7 +841,7 @@ body.theme-light .operator-info-text { color: #1976d2; }
     </div>
     <div class="row">
       <label>Номер телефона и Оператор:</label>
-      <div id="operator_info_text" class="operator-info-text"></div>
+      <div id="operator_info_text" class="operator-info-text">🔧 Автопроверка номера временно недоступна (тех. неполадки)</div>
       <div class="row-inline">
         <input type="text" id="client_phone" placeholder="+79008889911" style="flex: 1; min-width: 140px;" oninput="removeError(this); detectOperator(this);">
         <select id="operator_select" onchange="toggleOperatorInput();" style="width: 110px;">
@@ -910,9 +920,10 @@ body.theme-light .operator-info-text { color: #1976d2; }
   <div id="tab-address" class="tab-content">
     <div class="phone-lookup-box">
       <label>Проверка номера (регион и оператор):</label>
-      <div class="phone-lookup-row">
-        <input type="text" id="addr-phone-input" placeholder="+79151609525" oninput="checkAddrPhone(this)">
-        <button class="phone-lookup-clear" onclick="clearAddrPhone()" title="Очистить">✕</button>
+      <div id="addr-phone-maint" class="phone-lookup-maint">🔧 Сервис временно недоступен (тех. неполадки)</div>
+      <div class="phone-lookup-row" id="addr-phone-row" style="display:none;">
+        <input type="text" id="addr-phone-input" placeholder="+79151609525" oninput="checkAddrPhone(this)" disabled>
+        <button class="phone-lookup-clear" onclick="clearAddrPhone()" title="Очистить" disabled>✕</button>
       </div>
       <div id="addr-phone-result" class="phone-lookup-result"></div>
     </div>
@@ -942,6 +953,7 @@ body.theme-light .operator-info-text { color: #1976d2; }
 <script>
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwk0QWQ521aIEdXfNE50LNFjIkBCLkLdfjJuBUUetQmeSKJsIUd1A6tvstwuU4rShqifg/exec";
 const APP_VERSION = "2.5";
+const PHONE_LOOKUP_MAINTENANCE = true; // true = пробив номера закрыт на тех. работы
 const SITE_ICON_URL = "https://cdn-icons-png.flaticon.com/128/17433/17433502.png";
 
 let dmfSelection = '';
@@ -976,6 +988,7 @@ window.onload = function() {
   changeTheme(localStorage.getItem('saved_theme') || 'crm');
   checkDocs();
   updateNotifyButton();
+  applyPhoneLookupMaintenance();
   initNotificationWatcher();
   initSession();
 };
@@ -1820,6 +1833,30 @@ function escHtmlUi(s) {
   return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+function applyPhoneLookupMaintenance() {
+  const maintEl = document.getElementById('addr-phone-maint');
+  const rowEl = document.getElementById('addr-phone-row');
+  const inpEl = document.getElementById('addr-phone-input');
+  const clearBtn = rowEl ? rowEl.querySelector('.phone-lookup-clear') : null;
+  const resEl = document.getElementById('addr-phone-result');
+  const opInfo = document.getElementById('operator_info_text');
+
+  if (PHONE_LOOKUP_MAINTENANCE) {
+    if (maintEl) maintEl.style.display = 'block';
+    if (rowEl) rowEl.style.display = 'none';
+    if (inpEl) { inpEl.disabled = true; inpEl.value = ''; }
+    if (clearBtn) clearBtn.disabled = true;
+    if (resEl) { resEl.innerHTML = ''; resEl.style.display = 'none'; }
+    if (opInfo) opInfo.innerText = '🔧 Автопроверка номера временно недоступна (тех. неполадки)';
+  } else {
+    if (maintEl) maintEl.style.display = 'none';
+    if (rowEl) rowEl.style.display = 'flex';
+    if (inpEl) inpEl.disabled = false;
+    if (clearBtn) clearBtn.disabled = false;
+    if (opInfo && opInfo.innerText.indexOf('временно недоступна') !== -1) opInfo.innerText = '';
+  }
+}
+
 function clearAddrPhone() {
   clearTimeout(addrPhoneTimeout);
   addrPhoneReqSeq++;
@@ -1830,6 +1867,7 @@ function clearAddrPhone() {
 }
 
 function checkAddrPhone(inputEl) {
+  if (PHONE_LOOKUP_MAINTENANCE) return;
   const digits = String(inputEl.value || '').replace(/\D/g, '');
   const box = document.getElementById('addr-phone-result');
   clearTimeout(addrPhoneTimeout);
@@ -1875,8 +1913,12 @@ function checkAddrPhone(inputEl) {
 }
 
 async function detectOperator(inputEl) {
-  let phone = inputEl.value.replace(/\D/g, '');
   const infoText = document.getElementById('operator_info_text');
+  if (PHONE_LOOKUP_MAINTENANCE) {
+    if (infoText) infoText.innerText = '🔧 Автопроверка номера временно недоступна (тех. неполадки)';
+    return;
+  }
+  let phone = inputEl.value.replace(/\D/g, '');
   if (phone.length < 11) {
     infoText.innerHTML = '';
     return;
@@ -1991,7 +2033,7 @@ function clearForm() {
   document.querySelectorAll('#tab-report input[type="text"], #tab-report textarea').forEach(el => { el.value = ''; removeError(el); });
   document.getElementById('operator_select').value = 'МТС';
   document.getElementById('operator_custom').style.display = 'none';
-  document.getElementById('operator_info_text').innerHTML = '';
+  document.getElementById('operator_info_text').innerText = PHONE_LOOKUP_MAINTENANCE ? '🔧 Автопроверка номера временно недоступна (тех. неполадки)' : '';
   setLang(true);
   if (localStorage.getItem('saved_only_name')) document.getElementById('username_custom').value = localStorage.getItem('saved_only_name');
   checkDocs();
