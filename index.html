@@ -956,7 +956,7 @@ body.theme-sakura .phone-lookup-maint {
 
 <script>
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwk0QWQ521aIEdXfNE50LNFjIkBCLkLdfjJuBUUetQmeSKJsIUd1A6tvstwuU4rShqifg/exec";
-const APP_VERSION = "2.6";
+const APP_VERSION = "2.8";
 const PHONE_LOOKUP_MAINTENANCE = true; // true = пробив номера закрыт на тех. работы
 const SITE_ICON_URL = "https://cdn-icons-png.flaticon.com/128/17433/17433502.png";
 
@@ -973,6 +973,7 @@ let heartbeatTimer = null;
 let pendingPollTimer = null;
 let lastAnalyzedReport = "";
 let lastAddressResult = "";
+let versionMismatchNotified = false;
 
 const REACTION_EMOJIS = ["👍", "❤️", "🔥", "😂", "🤝", "👀", "👎"];
 let siteMessages = [];
@@ -1192,24 +1193,49 @@ function initNotificationWatcher() {
   }
 }
 
+function checkAndHandleVersion(serverVer) {
+  const targetVer = String(serverVer || "").trim();
+  const clientVer = String(APP_VERSION).trim();
+  if (!targetVer || targetVer === "undefined" || targetVer === "null") return true;
+
+  if (targetVer === clientVer) {
+    Object.keys(sessionStorage)
+      .filter(k => k.startsWith('reload_attempted_'))
+      .forEach(k => sessionStorage.removeItem(k));
+    versionMismatchNotified = false;
+    return true;
+  }
+
+  forceReloadToVersion(targetVer);
+  return false;
+}
+
 function forceReloadToVersion(ver) {
-  if (!ver || String(ver) === APP_VERSION) return;
-  const now = Date.now();
-  const lastTry = Number(sessionStorage.getItem('last_ver_reload_ts') || 0);
-  if (now - lastTry < 10000) return;
-  sessionStorage.setItem('last_ver_reload_ts', String(now));
+  const targetVer = String(ver || "").trim();
+  const clientVer = String(APP_VERSION).trim();
+  if (!targetVer || targetVer === clientVer) return;
+
+  const guardKey = 'reload_attempted_' + targetVer;
+  if (sessionStorage.getItem(guardKey)) {
+    if (!versionMismatchNotified) {
+      versionMismatchNotified = true;
+      showToast(`⚠️ Версия сайта v${clientVer}, на сервере v${targetVer}. Нажмите Ctrl+Shift+R`);
+    }
+    return;
+  }
+
+  sessionStorage.setItem(guardKey, '1');
   try {
     if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
       const url = new URL(window.location.href);
-      url.searchParams.set('v', String(ver));
-      url.searchParams.set('_t', String(now));
+      url.searchParams.set('v', targetVer);
+      url.searchParams.set('_t', String(Date.now()));
       window.location.replace(url.toString());
       return;
     }
   } catch (e) {}
   location.reload();
 }
-
 
 // --- ШТОРКА СООБЩЕНИЙ СПРАВА СВЕРХУ ---
 function getStoredIdSet(key) {
@@ -1624,13 +1650,12 @@ async function submitStage() {
   try {
     const res = await fetch(GOOGLE_SCRIPT_URL, {
       method: "POST",
-      body: JSON.stringify({ action: "init_user", userId: userId, stage: val })
+      body: JSON.stringify({ action: "init_user", userId: userId, stage: val, version: APP_VERSION })
     });
     const data = await res.json();
     if (data.status === "ok") {
-      if (data.requiredVersion && String(data.requiredVersion) !== APP_VERSION) {
+      if (data.requiredVersion && !checkAndHandleVersion(data.requiredVersion)) {
         localStorage.setItem('app_user_stage', data.stage || val);
-        forceReloadToVersion(data.requiredVersion);
         return;
       }
       userStage = data.stage || val;
@@ -1673,13 +1698,13 @@ async function syncUserWithServer(isInit) {
       body: JSON.stringify({
         action: isInit ? "init_user" : "heartbeat",
         userId: userId,
-        stage: userStage
+        stage: userStage,
+        version: APP_VERSION
       })
     });
     const data = await res.json();
     if (data.status === "ok") {
-      if (data.requiredVersion && String(data.requiredVersion) !== APP_VERSION) {
-        forceReloadToVersion(data.requiredVersion);
+      if (data.requiredVersion && !checkAndHandleVersion(data.requiredVersion)) {
         return;
       }
       if (data.access) {
@@ -1886,8 +1911,8 @@ async function analyzeReportAddress() {
       })
     });
     const data = await response.json();
-    if (data.requiredVersion && String(data.requiredVersion) !== APP_VERSION) {
-      forceReloadToVersion(data.requiredVersion);
+    if (data.requiredVersion && !checkAndHandleVersion(data.requiredVersion)) {
+      resBox.innerText = `⚠️ Сайт обновился до v${data.requiredVersion}, но у вас открыта старая версия (v${APP_VERSION}). Нажмите Ctrl+Shift+R для сброса кэша.`;
       return;
     }
     if (data.status === "denied") {
@@ -1898,7 +1923,7 @@ async function analyzeReportAddress() {
     }
     const resultText = data.result || "Ошибка: пустой ответ от сервера.";
     resBox.innerText = resultText;
-    if (data.result) {
+    if (data.result && data.status !== "outdated" && data.status !== "error") {
       onAddressChecked(text, resultText);
     }
   } catch (err) {
