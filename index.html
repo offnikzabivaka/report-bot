@@ -973,7 +973,7 @@ let heartbeatTimer = null;
 let pendingPollTimer = null;
 let lastAnalyzedReport = "";
 let lastAddressResult = "";
-let versionMismatchNotified = false;
+let activeServerVersion = "";
 
 const REACTION_EMOJIS = ["👍", "❤️", "🔥", "😂", "🤝", "👀", "👎"];
 let siteMessages = [];
@@ -1193,16 +1193,26 @@ function initNotificationWatcher() {
   }
 }
 
+function getClientVersion() {
+  return String(activeServerVersion || APP_VERSION).trim();
+}
+
 function checkAndHandleVersion(serverVer) {
   const targetVer = String(serverVer || "").trim();
   const clientVer = String(APP_VERSION).trim();
   if (!targetVer || targetVer === "undefined" || targetVer === "null") return true;
 
+  activeServerVersion = targetVer;
+
   if (targetVer === clientVer) {
     Object.keys(sessionStorage)
       .filter(k => k.startsWith('reload_attempted_'))
       .forEach(k => sessionStorage.removeItem(k));
-    versionMismatchNotified = false;
+    return true;
+  }
+
+  const guardKey = 'reload_attempted_' + targetVer;
+  if (sessionStorage.getItem(guardKey)) {
     return true;
   }
 
@@ -1216,15 +1226,9 @@ function forceReloadToVersion(ver) {
   if (!targetVer || targetVer === clientVer) return;
 
   const guardKey = 'reload_attempted_' + targetVer;
-  if (sessionStorage.getItem(guardKey)) {
-    if (!versionMismatchNotified) {
-      versionMismatchNotified = true;
-      showToast(`⚠️ Версия сайта v${clientVer}, на сервере v${targetVer}. Нажмите Ctrl+Shift+R`);
-    }
-    return;
-  }
-
+  if (sessionStorage.getItem(guardKey)) return;
   sessionStorage.setItem(guardKey, '1');
+
   try {
     if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
       const url = new URL(window.location.href);
@@ -1650,7 +1654,7 @@ async function submitStage() {
   try {
     const res = await fetch(GOOGLE_SCRIPT_URL, {
       method: "POST",
-      body: JSON.stringify({ action: "init_user", userId: userId, stage: val, version: APP_VERSION })
+      body: JSON.stringify({ action: "init_user", userId: userId, stage: val, version: getClientVersion() })
     });
     const data = await res.json();
     if (data.status === "ok") {
@@ -1699,7 +1703,7 @@ async function syncUserWithServer(isInit) {
         action: isInit ? "init_user" : "heartbeat",
         userId: userId,
         stage: userStage,
-        version: APP_VERSION
+        version: getClientVersion()
       })
     });
     const data = await res.json();
@@ -1889,7 +1893,7 @@ async function sendNelikvid() {
   }
 }
 
-async function analyzeReportAddress() {
+async function analyzeReportAddress(isRetry) {
   const text = document.getElementById('raw-report-input').value.trim();
   const resBox = document.getElementById('addr-result-box');
   const btn = document.getElementById('btn-analyze-addr');
@@ -1900,20 +1904,25 @@ async function analyzeReportAddress() {
   resBox.style.display = "block";
   resBox.innerText = "Отсеиваем мусор, сверяем даты доставок и проверяем адреса...";
   try {
+    const sentVer = getClientVersion();
     const response = await fetch(GOOGLE_SCRIPT_URL, {
       method: "POST",
       body: JSON.stringify({
         action: "analyze_address",
         userId: userId,
         stage: userStage,
-        version: APP_VERSION,
+        version: sentVer,
         report: text
       })
     });
     const data = await response.json();
-    if (data.requiredVersion && !checkAndHandleVersion(data.requiredVersion)) {
-      resBox.innerText = `⚠️ Сайт обновился до v${data.requiredVersion}, но у вас открыта старая версия (v${APP_VERSION}). Нажмите Ctrl+Shift+R для сброса кэша.`;
-      return;
+    const srvVer = String(data.requiredVersion || "").trim();
+    if (srvVer && srvVer !== "undefined" && srvVer !== sentVer) {
+      const canProceed = checkAndHandleVersion(srvVer);
+      if (!canProceed) return;
+      if (!isRetry) {
+        return await analyzeReportAddress(true);
+      }
     }
     if (data.status === "denied") {
       accessStatus = "rejected";
